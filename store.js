@@ -288,7 +288,9 @@
     async registrar(email, pass, nombre) {
       const r = await fetch(base + '/auth/v1/signup?redirect_to=' + encodeURIComponent(volver()), { method: 'POST', headers: { apikey: C.supabaseKey, ...J }, body: JSON.stringify({ email, password: pass, data: { negocio: nombre || '' } }) });
       if (!r.ok) await falla(r); const j = await r.json();
-      if (!j.access_token) throw new Error('Cuenta creada. Te enviamos un correo para confirmarla; ábrelo y luego entra aquí.');
+      const ids = (j.user && j.user.identities) || j.identities;
+      if (!j.access_token && Array.isArray(ids) && ids.length === 0) throw new Error('Ese correo ya tiene una cuenta de Devans. Pulsa «Ya tengo cuenta» y entra con tu contraseña (o usa «Olvidé mi contraseña»).');
+      if (!j.access_token) throw new Error('Cuenta creada. Te enviamos un correo para confirmarla (revisa también spam); ábrelo y luego entra aquí.');
       guardarSes(j); miN = null;
       await sb.guardarNegocio({ nombre: nombre || email.split('@')[0] }); return { email };
     },
