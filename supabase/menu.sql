@@ -422,3 +422,9 @@ begin
   return n;
 end $$;
 revoke all on function public.saas_enviar_avisos() from public, anon, authenticated;
+
+-- ── Permisos de las tablas (las políticas RLS de arriba deciden qué fila ve cada quien) ──
+grant select on public.mn_negocios, public.mn_categorias, public.mn_platos to anon;
+grant select, insert, update, delete on public.mn_negocios, public.mn_categorias, public.mn_platos to authenticated;
+grant select on public.mn_pedidos, public.mn_visitas to authenticated;
+grant all on public.mn_negocios, public.mn_categorias, public.mn_platos, public.mn_pedidos, public.mn_visitas to service_role;
