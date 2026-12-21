@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>QR de mesas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--red:#b45309;--ink:#16140f;--soft:#5f5a52;--line:#e4ded4}
+*{box-sizing:border-box}
+body{margin:0;background:#eceae6;color:var(--ink);font:14px/1.4 var(--fb,Inter),system-ui,sans-serif}
+.bar{position:sticky;top:0;display:flex;gap:10px;justify-content:center;padding:12px;background:#fff;border-bottom:1px solid var(--line);z-index:2}
+.bar button{font:inherit;font-weight:700;min-height:42px;padding:0 18px;border-radius:10px;border:0;background:var(--red);color:#fff;cursor:pointer}
+.hoja{width:210mm;margin:18px auto;background:#fff;padding:10mm;display:grid;grid-template-columns:1fr 1fr;gap:8mm;box-shadow:0 10px 40px #0002}
+.t{border:2px solid var(--red);border-radius:6mm;padding:6mm;text-align:center;break-inside:avoid;display:grid;gap:2mm;justify-items:center}
+.t h2{margin:0;font-family:var(--fh,Archivo),sans-serif;font-stretch:108%;font-size:20px}
+.t .m{font-family:var(--fh,Archivo),sans-serif;font-weight:900;font-size:34px;color:var(--red);line-height:1}
+.t svg{width:48mm;height:48mm}
+.t p{margin:0;color:var(--soft);font-size:12px}
+.empty{text-align:center;padding:30vh 20px;color:var(--soft)}
+@media print{body{background:#fff}.bar{display:none}.hoja{margin:0;box-shadow:none;width:auto;padding:0}@page{size:A4;margin:10mm}}
+</style>
+</head>
+<body>
+<div class="bar"><button type="button" onclick="print()">Imprimir o guardar PDF</button></div>
+<div id="raiz"><div class="empty">Preparando los QR…</div></div>
+<script src="config.js"></script>
+<script src="store.js?v=1" data-publico="1"></script>
+<script src="qrcode.min.js"></script>
+<script>
+(async () => {
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const Q = new URLSearchParams(location.search), SLUG = Q.get('n') || 'demo';
+  let d; try { d = await Store.publico(SLUG); } catch { d = {}; }
+  const raiz = document.getElementById('raiz');
+  if (!d.negocio) { raiz.innerHTML = '<div class="empty">No encontramos este menú.</div>'; return; }
+  const N = d.negocio, total = Math.min(200, Number(N.mesas) || 0); Store.util.aplicarMarca(N);
+  if (!total) { raiz.innerHTML = '<div class="empty">Configura el número de mesas en tu panel.</div>'; return; }
+  document.title = 'QR de mesas · ' + N.nombre;
+  const base = new URL('index.html', location.href).href + (Q.get('n') ? '?n=' + encodeURIComponent(SLUG) + '&' : '?demo=1&');
+  let h = '';
+  for (let i = 1; i <= total; i++) { const qr = qrcode(0, 'M'); qr.addData(base + 'mesa=' + i); qr.make();
+    h += '<div class="t"><h2>' + esc(N.nombre) + '</h2><div class="m">Mesa ' + i + '</div>' + qr.createSvgTag({ cellSize: 4, margin: 0, scalable: true }) + '<p>Escanea, mira la carta y pide desde tu celular</p></div>'; }
+  raiz.innerHTML = '<div class="hoja">' + h + '</div>';
+})();
+</script>
+</body>
+</html>

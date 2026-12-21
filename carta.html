@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Carta para imprimir</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--red:#b45309;--red-ink:#9a4508;--ink:#16140f;--soft:#5f5a52;--line:#e4ded4}
+*{box-sizing:border-box}
+body{margin:0;background:#eceae6;color:var(--ink);font:14px/1.45 var(--fb,Inter),system-ui,sans-serif}
+h1,h2{font-family:var(--fh,Archivo),"Arial Narrow",sans-serif;font-stretch:108%;font-weight:800;margin:0;line-height:1.1}
+.bar{position:sticky;top:0;display:flex;gap:10px;justify-content:center;flex-wrap:wrap;padding:12px;background:#fff;border-bottom:1px solid var(--line);z-index:2}
+.bar button,.bar a{font:inherit;font-weight:700;min-height:42px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:#fff;color:inherit;text-decoration:none;display:inline-flex;align-items:center;cursor:pointer}
+.bar .pri{background:var(--red);border-color:var(--red);color:#fff}
+.hoja{width:210mm;min-height:297mm;margin:18px auto;background:#fff;padding:16mm 15mm 14mm;box-shadow:0 10px 40px #0002;display:flex;flex-direction:column}
+.cab{display:flex;align-items:center;gap:14px;border-bottom:3px solid var(--red);padding-bottom:10px}
+.cab img{width:60px;height:60px;border-radius:14px;object-fit:cover}
+.cab h1{font-size:30px}
+.cab p{margin:2px 0 0;color:var(--soft)}
+.cols{columns:2;column-gap:12mm;margin-top:8mm;flex:1}
+.cat{break-inside:avoid-column;margin-bottom:6mm}
+.cat h2{font-size:17px;color:var(--red-ink);text-transform:uppercase;letter-spacing:.04em;margin-bottom:2mm}
+.cat h2 small{font-family:Inter,sans-serif;font-size:10px;color:var(--soft);text-transform:none;letter-spacing:0;font-weight:600}
+.p{break-inside:avoid;padding:1.6mm 0;border-bottom:1px dotted var(--line)}
+.p .l{display:flex;gap:8px;align-items:baseline}
+.p b{flex:1}
+.p .v{font-weight:700;white-space:nowrap}
+.p .d{color:var(--soft);font-size:12px}
+.p.ago b{text-decoration:line-through;color:var(--soft)}
+.pie{display:flex;align-items:center;gap:14px;border-top:1px solid var(--line);padding-top:6mm;margin-top:4mm}
+.pie svg{width:30mm;height:30mm;flex:none}
+.pie b{font-size:16px}
+.pie p{margin:2px 0;color:var(--soft);font-size:12px}
+.empty{text-align:center;padding:30vh 20px;color:var(--soft)}
+@media print{body{background:#fff}.bar{display:none}.hoja{margin:0;box-shadow:none;width:auto;min-height:auto;padding:0}@page{size:A4;margin:12mm}}
+</style>
+</head>
+<body>
+<div class="bar"><button class="pri" type="button" onclick="print()">Imprimir o guardar PDF</button><a id="volver" href="index.html">Ver el menú en línea</a></div>
+<div id="raiz"><div class="empty">Preparando la carta…</div></div>
+<script src="config.js"></script>
+<script src="store.js?v=1" data-publico="1"></script>
+<script src="qrcode.min.js"></script>
+<script>
+(async () => {
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const pesos = n => '$' + Math.round(Number(n) || 0).toLocaleString('es-CO');
+  const Q = new URLSearchParams(location.search), SLUG = Q.get('n') || 'demo', U = Store.util;
+  let d; try { d = await Store.publico(SLUG); } catch { d = {}; }
+  if (!d.negocio) { $('raiz').innerHTML = '<div class="empty">No encontramos este menú.</div>'; return; }
+  const N = d.negocio, NV = N.nivel_efectivo || U.nivelDe(N); U.aplicarMarca(N);
+  document.title = 'Carta · ' + N.nombre;
+  const enlace = new URL('index.html' + (Q.get('n') ? '?n=' + encodeURIComponent(SLUG) : '?demo=1'), location.href).href;
+  $('volver').href = enlace;
+  const qr = qrcode(0, 'M'); qr.addData(enlace); qr.make();
+  const cats = d.categorias.map(c => ({ c, ps: d.platos.filter(p => p.categoria_id === c.id) }));
+  const sueltos = d.platos.filter(p => !p.categoria_id || !d.categorias.some(c => c.id === p.categoria_id));
+  if (sueltos.length) cats.push({ c: { nombre: 'Otros' }, ps: sueltos });
+  $('raiz').innerHTML = '<div class="hoja"><div class="cab">' + (N.foto_url ? '<img src="' + esc(N.foto_url) + '" alt="">' : '') + '<div><h1>' + esc(N.nombre) + '</h1><p>' + esc([N.horario, N.direccion].filter(Boolean).join(' · ')) + '</p></div></div>'
+    + '<div class="cols">' + cats.filter(x => x.ps.length).map(({ c, ps }) => '<div class="cat"><h2>' + esc(c.nombre) + (c.desde && c.hasta && NV !== 'esencial' ? ' <small>(' + U.t5(c.desde) + '–' + U.t5(c.hasta) + ')</small>' : '') + '</h2>'
+      + ps.map(p => '<div class="p' + (p.agotado ? ' ago' : '') + '"><div class="l"><b>' + esc(p.nombre) + '</b><span class="v">' + pesos(p.precio) + '</span></div>' + (p.descripcion ? '<div class="d">' + esc(p.descripcion) + '</div>' : '') + '</div>').join('') + '</div>').join('') + '</div>'
+    + '<div class="pie">' + qr.createSvgTag({ cellSize: 4, margin: 0, scalable: true }) + '<div><b>Escanea para ver fotos y pedir' + (N.whatsapp ? ' por WhatsApp' : '') + '</b><p>' + esc(enlace) + '</p>'
+    + '<p>Precios en pesos colombianos (COP), incluyen impuestos.' + (N.wifi ? ' · WiFi: ' + esc(N.wifi) : '') + '</p></div></div></div>';
+})();
+</script>
+</body>
+</html>
