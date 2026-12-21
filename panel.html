@@ -143,6 +143,19 @@ legend{font-family:var(--fh,Archivo),sans-serif;font-weight:800;font-size:15px;p
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 
 /* menú */
+.obar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}.obar .search{flex:1 1 220px;width:auto}
+.board{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px;align-items:start}
+.col{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px;display:grid;gap:10px}
+.col h3{font-size:16px}
+.ord{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--line);border-radius:12px;padding:12px;display:grid;gap:6px}
+.ord.por_cobrar{border-left-color:#f59e0b}.ord.nuevo{border-left-color:var(--red)}.ord.preparando{border-left-color:#3b82f6}.ord.listo{border-left-color:var(--ok)}
+.ord .oh{display:flex;gap:8px;align-items:center}.ord .oh b{font-family:var(--fh,Archivo),sans-serif;font-size:22px}
+.ord .on{font-weight:600}
+.ord .oi{margin:0;padding-left:0;list-style:none;font-size:14.5px;display:grid;gap:3px}
+.ord .ot{display:flex;justify-content:space-between;align-items:baseline;gap:8px;border-top:1px dashed var(--line);padding-top:6px}
+.ord .oa{display:flex;gap:6px;flex-wrap:wrap}
+.crow.pide{border-color:#f59e0b;background:color-mix(in srgb,#f59e0b 10%,var(--card))}
+
 .cath{display:flex;align-items:center;gap:8px;margin:22px 0 8px}
 .cath h3{font-size:18px;flex:1}
 .cath .meta{font-size:12.5px}
@@ -203,6 +216,7 @@ legend{font-family:var(--fh,Archivo),sans-serif;font-weight:800;font-size:15px;p
     <div id="vig" class="vig" hidden></div>
     <div id="planBar" class="vig prueba" hidden></div>
     <div class="tabs" role="tablist">
+      <button role="tab" id="tabO" aria-selected="false" aria-controls="pO">Pedidos <span class="plan sm" id="oCnt" hidden>0</span></button>
       <button role="tab" id="tabC" aria-selected="true" aria-controls="pC">Carta</button>
       <button role="tab" id="tabQ" aria-selected="false" aria-controls="pQ">QR y mesas</button>
       <button role="tab" id="tabE" aria-selected="false" aria-controls="pE">Estadísticas</button>
@@ -219,6 +233,7 @@ legend{font-family:var(--fh,Archivo),sans-serif;font-weight:800;font-size:15px;p
       <div id="lista"></div>
     </section>
 
+    <section id="pO" role="tabpanel" aria-labelledby="tabO" hidden></section>
     <section id="pQ" role="tabpanel" aria-labelledby="tabQ" hidden></section>
     <section id="pE" role="tabpanel" aria-labelledby="tabE" hidden></section>
 
@@ -246,6 +261,7 @@ legend{font-family:var(--fh,Archivo),sans-serif;font-weight:800;font-size:15px;p
             <div class="f"><label for="nWifi">Clave del WiFi (opcional)</label><input id="nWifi" maxlength="60"><span class="hint">Se muestra en el menú con botón para copiarla.</span></div>
           </div>
         </div>
+        <div class="card" id="cardModo"></div>
         <div class="card" id="cardPed">
           <h2>Cómo recibes pedidos</h2>
           <p style="margin:0;color:var(--soft)">El cliente arma el pedido en tu menú y te llega listo a WhatsApp. Sin comisión por pedido.</p>
@@ -327,7 +343,7 @@ legend{font-family:var(--fh,Archivo),sans-serif;font-weight:800;font-size:15px;p
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script src="config.js"></script>
-<script src="store.js?v=1"></script>
+<script src="store.js?v=2"></script>
 <script src="qrcode.min.js"></script>
 <script>
 (() => {
@@ -401,7 +417,7 @@ async function iniciar() {
   pintarTodo();
   if (!N) { ir('negocio'); toast('Completa los datos de tu restaurante para empezar.'); }
 }
-const pintarTodo = () => { pintarCab(); pintarVig(); pintarDemoBar(); pintarCarta(); pintarNegocio(); pintarPlan(); const t = tabActual(); if (t === 'qr') pintarQR(); if (t === 'estadisticas') pintarEst(); };
+const pintarTodo = () => { $('tabO').hidden = !N; vigilar(); pintarCab(); pintarVig(); pintarDemoBar(); pintarCarta(); pintarNegocio(); pintarPlan(); const t = tabActual(); if (t === 'pedidos') pintarOrdenes(); if (t === 'qr') pintarQR(); if (t === 'estadisticas') pintarEst(); };
 function pintarCab() {
   const nom = N?.nombre || 'Mi menú';
   $('bName').textContent = nom; $('bLogo').textContent = nom.trim()[0]?.toUpperCase() || 'M'; document.title = 'Panel · ' + nom;
@@ -420,17 +436,17 @@ function pintarDemoBar() {
 document.addEventListener('click', e => { const a = e.target.closest('[data-ir]'); if (a) { e.preventDefault(); ir(a.dataset.ir); if (a.dataset.ir === 'negocio') setTimeout(() => $('planBox').scrollIntoView({ behavior: 'smooth' }), 50); } });
 
 /* ───── pestañas ───── */
-const SEC = { carta: ['tabC', 'pC'], qr: ['tabQ', 'pQ'], estadisticas: ['tabE', 'pE'], negocio: ['tabN', 'pN'] };
+const SEC = { pedidos: ['tabO', 'pO'], carta: ['tabC', 'pC'], qr: ['tabQ', 'pQ'], estadisticas: ['tabE', 'pE'], negocio: ['tabN', 'pN'] };
 const tabActual = () => Object.keys(SEC).find(k => $(SEC[k][0]).getAttribute('aria-selected') === 'true');
 const ir = t => {
   if (!SEC[t]) t = 'carta';
   for (const [k, [tb, pn]] of Object.entries(SEC)) { $(tb).setAttribute('aria-selected', k === t); $(pn).hidden = k !== t; }
   $('nuevo').hidden = t !== 'carta' || !N;
   if (location.hash !== '#' + t) history.replaceState(null, '', location.pathname + location.search + '#' + t);
-  if (t === 'qr') pintarQR(); if (t === 'estadisticas') pintarEst();
+  if (t === 'qr') pintarQR(); if (t === 'estadisticas') pintarEst(); if (t === 'pedidos') pintarOrdenes();
   scrollTo(0, 0);
 };
-$('tabC').onclick = () => ir('carta'); $('tabQ').onclick = () => ir('qr'); $('tabE').onclick = () => ir('estadisticas'); $('tabN').onclick = () => ir('negocio');
+$('tabO').onclick = () => ir('pedidos'); $('tabC').onclick = () => ir('carta'); $('tabQ').onclick = () => ir('qr'); $('tabE').onclick = () => ir('estadisticas'); $('tabN').onclick = () => ir('negocio');
 
 /* ───── carta ───── */
 const camara = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
@@ -582,6 +598,73 @@ $('pDel').onclick = async () => {
   try { await Store.borrarPlato(p.id, p.foto && p.foto.g ? p.foto : null); await recargar(); pintarCarta(); toast('Plato eliminado'); } catch (x) { toast(x.message, true); }
 };
 
+
+/* ───── pedidos con ticket ───── */
+const modoTicket = () => N && N.modo_pedido === 'ticket' && tiene('negocio');
+const EST = { por_cobrar: 'Por cobrar', nuevo: 'Nuevos', preparando: 'En preparación', listo: 'Listos' };
+const METL = { efectivo: 'Efectivo', datafono: 'Datáfono', nequi: 'Nequi', transferencia: 'Transferencia', '': 'Sin elegir' };
+let ORD = { pedidos: [], cuentas: [] }, ordT = null, vistos = null, sonido = localStorage.getItem('menu-sonido') === '1', verHechos = false;
+const tkLbl = p => (N.prefijo || 'A') + '-' + String(p.numero).padStart(3, '0');
+const hace = f => { const m = Math.max(0, Math.round((Date.now() - new Date(f)) / 6e4)); return m < 1 ? 'ahora' : m < 60 ? 'hace ' + m + ' min' : 'hace ' + Math.floor(m / 60) + ' h ' + (m % 60) + ' min'; };
+function pitido() { try { const c = new (window.AudioContext || window.webkitAudioContext)(); [0, .18, .36].forEach(d => { const o = c.createOscillator(), g = c.createGain(); o.frequency.value = 988; o.connect(g); g.connect(c.destination); g.gain.setValueAtTime(.25, c.currentTime + d); g.gain.exponentialRampToValueAtTime(.001, c.currentTime + d + .15); o.start(c.currentTime + d); o.stop(c.currentTime + d + .16); }); } catch {} }
+async function cargarOrdenes() {
+  try { ORD = await Store.ordenes(); } catch (e) { return; }
+  const nuevos = ORD.pedidos.filter(p => ['por_cobrar', 'nuevo'].includes(p.estado)).map(p => p.id);
+  if (vistos && nuevos.some(id => !vistos.has(id)) && sonido) pitido();
+  if (vistos && nuevos.some(id => !vistos.has(id))) document.title = '🔔 Nuevo pedido · ' + (N?.nombre || '');
+  vistos = new Set(ORD.pedidos.map(p => p.id));
+  const pend = ORD.pedidos.filter(p => ['por_cobrar', 'nuevo'].includes(p.estado)).length + ORD.cuentas.filter(c => c.pide_cuenta).length;
+  $('oCnt').hidden = !pend; $('oCnt').textContent = pend;
+  if (tabActual() === 'pedidos') pintarTablero();
+}
+function vigilar() { clearInterval(ordT); if (modoTicket()) { cargarOrdenes(); ordT = setInterval(() => { if (!document.hidden) cargarOrdenes(); }, 5000); } }
+document.addEventListener('visibilitychange', () => { if (!document.hidden && modoTicket()) { cargarOrdenes(); document.title = 'Panel · ' + (N?.nombre || 'Mi menú'); } });
+function pintarOrdenes() {
+  const el = $('pO');
+  if (!N) { el.innerHTML = '<div class="empty">Guarda primero los datos de tu restaurante.</div>'; return; }
+  if (!tiene('negocio')) { el.innerHTML = '<div class="card"><h2>Pedidos con ticket</h2>' + lock('Tickets y pantalla de pedidos', 'El cliente pide como en una tienda en línea, recibe su número de ticket y ve en el celular cuándo está listo. Tú cobras en caja o al final, y lo manejas todo aquí.', 'Negocio') + '</div>'; return; }
+  if (!modoTicket()) { el.innerHTML = '<div class="card"><h2>Pedidos con ticket</h2><p style="margin:0;color:var(--soft)">Hoy tus pedidos llegan por WhatsApp. Activa los tickets para que el cliente pida como en una tienda en línea, reciba su número y vea cuándo está listo; aquí verás cada pedido para cobrarlo y prepararlo.</p><div><button class="btn pri" type="button" data-ir="negocio">Activar en «Cómo atiendes»</button></div></div>'; return; }
+  pintarTablero(); cargarOrdenes();
+}
+function tarjetaOrden(p) {
+  const it = p.items.map(i => '<li><b>' + i.cant + '×</b> ' + esc(i.nombre) + ((i.ops || []).length ? ' <span class="hint">(' + esc(i.ops.map(o => o.n).join(', ')) + ')</span>' : '') + (i.nota ? '<div class="hint">Nota: ' + esc(i.nota) + '</div>' : '') + '</li>').join('');
+  const acc = { por_cobrar: [['nuevo', 'Cobrado ✓', 'pri']], nuevo: [['preparando', 'Preparar', 'pri']], preparando: [['listo', 'Listo', 'pri']], listo: [['entregado', 'Entregado', 'pri']] }[p.estado] || [];
+  const tipo = p.tipo === 'mesa' ? 'Mesa ' + esc(p.mesa) : p.tipo === 'domicilio' ? 'Domicilio' : 'Para llevar';
+  return '<div class="ord ' + p.estado + '"><div class="oh"><b>' + tkLbl(p) + '</b><span class="tag">' + tipo + '</span><span class="hint" style="margin-left:auto">' + hace(p.creado) + '</span></div>'
+    + '<div class="on">' + esc(p.nombre) + (p.telefono ? ' · ' + esc(p.telefono) : '') + '</div>' + (p.direccion ? '<div class="hint">📍 ' + esc(p.direccion) + '</div>' : '')
+    + '<ul class="oi">' + it + '</ul>' + (p.nota ? '<div class="hint">📝 ' + esc(p.nota) + '</div>' : '')
+    + '<div class="ot"><b>' + pesos(p.total) + '</b><span class="hint">' + (p.tipo === 'mesa' ? 'Paga al cerrar la mesa' : METL[p.metodo || ''] + (p.pagado ? ' · <b style="color:var(--ok)">Pagado</b>' : ' · sin pagar')) + '</span></div>'
+    + '<div class="oa">' + acc.map(([e, t, c]) => '<button class="btn sm ' + c + '" type="button" data-oe="' + e + '" data-oid="' + esc(p.id) + '">' + t + '</button>').join('')
+    + (p.estado !== 'por_cobrar' && !p.pagado && p.tipo !== 'mesa' ? '<button class="btn sm" type="button" data-op="' + esc(p.id) + '">Marcar pagado</button>' : '')
+    + '<button class="btn sm ghost danger" type="button" data-oe="cancelado" data-oid="' + esc(p.id) + '">Cancelar</button></div></div>';
+}
+function pintarTablero() {
+  const el = $('pO'); if (!modoTicket()) return;
+  const P = ORD.pedidos, col = e => P.filter(p => p.estado === e);
+  const cols = (N.pago_momento === 'antes' || col('por_cobrar').length ? ['por_cobrar'] : []).concat(['nuevo', 'preparando', 'listo']);
+  const hechos = P.filter(p => ['entregado', 'cancelado'].includes(p.estado)).reverse();
+  const cts = ORD.cuentas.map(c => { const ps = P.filter(p => p.cuenta_id === c.id && p.estado !== 'cancelado'); return { c, ps, tot: ps.reduce((t, p) => t + Number(p.total), 0) }; });
+  el.innerHTML = '<div class="obar"><input class="search" id="oQ" type="search" placeholder="Buscar ticket o nombre" aria-label="Buscar ticket"><label class="ag' + (sonido ? ' on' : '') + '"><input type="checkbox" id="oSon"' + (sonido ? ' checked' : '') + '> Sonido al llegar un pedido</label><a class="btn sm" target="_blank" rel="noopener" href="' + esc(menuUrl()) + '">Abrir mi menú ↗</a></div>'
+    + '<div class="board">' + cols.map(e => '<div class="col"><h3>' + EST[e] + ' <span class="hint">' + col(e).length + '</span></h3>' + (col(e).length ? col(e).map(tarjetaOrden).join('') : '<p class="hint">Nada por ahora.</p>') + '</div>').join('') + '</div>'
+    + (cts.length || tiene('negocio') && N.acepta_mesa ? '<div class="card" style="margin-top:16px"><h2>Mesas abiertas</h2>' + (cts.length ? cts.map(({ c, ps, tot }) => '<div class="crow' + (c.pide_cuenta ? ' pide' : '') + '"><b>Mesa ' + esc(c.mesa) + ' <span class="hint">' + ps.length + ' pedido(s) · ' + hace(c.creado) + '</span>' + (c.pide_cuenta ? ' <span class="plan sm">Pide la cuenta' + (c.metodo ? ' · ' + METL[c.metodo] : '') + '</span>' : '') + '</b><b>' + pesos(tot) + '</b><button class="btn sm pri" type="button" data-cc="' + esc(c.id) + '" data-ct="' + tot + '" data-cm="' + esc(c.mesa) + '">Cerrar cuenta</button></div>').join('') : '<p class="hint" style="margin:0">No hay mesas con cuenta abierta.</p>') + '</div>' : '')
+    + '<div class="card" style="margin-top:16px"><button class="btn sm ghost" type="button" id="oHechos">' + (verHechos ? 'Ocultar' : 'Ver') + ' entregados y cancelados de hoy (' + hechos.length + ')</button>' + (verHechos ? hechos.map(p => '<div class="crow"><b>' + tkLbl(p) + ' · ' + esc(p.nombre) + ' <span class="hint">' + (p.estado === 'cancelado' ? 'Cancelado' : 'Entregado') + ' · ' + hace(p.actualizado || p.creado) + '</span></b><b>' + pesos(p.total) + '</b></div>').join('') : '') + '</div>'
+    + '<p class="hint">Se actualiza solo cada 5 segundos. Puedes dejar esta pantalla abierta en una tablet en la caja o la cocina.</p>';
+  const q = $('oQ'); q.value = pintarTablero.q || ''; q.oninput = () => { pintarTablero.q = q.value; filtrarOrd(); }; filtrarOrd();
+  $('oSon').onchange = e => { sonido = e.target.checked; localStorage.setItem('menu-sonido', sonido ? '1' : '0'); if (sonido) pitido(); pintarTablero(); };
+  $('oHechos').onclick = () => { verHechos = !verHechos; pintarTablero(); };
+  el.querySelectorAll('[data-oe]').forEach(b => b.onclick = async () => {
+    const p = P.find(x => x.id === b.dataset.oid);
+    if (b.dataset.oe === 'cancelado' && !await confirmar('¿Cancelar el pedido ' + tkLbl(p) + '?', 'El cliente verá «Pedido cancelado» en su ticket.', 'Cancelar pedido')) return;
+    b.disabled = true; try { await Store.actualizarOrden(p.id, { estado: b.dataset.oe }); await cargarOrdenes(); pintarTablero(); } catch (e) { toast(e.message, true); b.disabled = false; }
+  });
+  el.querySelectorAll('[data-op]').forEach(b => b.onclick = async () => { b.disabled = true; try { await Store.actualizarOrden(b.dataset.op, { pagado: true }); await cargarOrdenes(); pintarTablero(); } catch (e) { toast(e.message, true); } });
+  el.querySelectorAll('[data-cc]').forEach(b => b.onclick = async () => {
+    if (!await confirmar('¿Cerrar la cuenta de la mesa ' + b.dataset.cm + '?', 'Total: ' + pesos(b.dataset.ct) + '. Se marca como pagada y la mesa queda libre para los siguientes clientes.', 'Cerrar cuenta')) return;
+    try { await Store.cerrarCuenta(b.dataset.cc); await cargarOrdenes(); pintarTablero(); toast('Mesa ' + b.dataset.cm + ' cerrada'); } catch (e) { toast(e.message, true); }
+  });
+}
+function filtrarOrd() { const q = (pintarTablero.q || '').trim().toLowerCase(); document.querySelectorAll('#pO .ord').forEach(o => { o.hidden = !!q && !o.textContent.toLowerCase().includes(q); }); }
+
 /* ───── QR y mesas ───── */
 const svgQR = (txt, cell) => { const qr = qrcode(0, 'M'); qr.addData(txt); qr.make(); return qr.createSvgTag({ cellSize: cell || 6, margin: 2, scalable: true }); };
 function descargarPng(svg, nombre) {
@@ -665,6 +748,15 @@ function pintarNegocio() {
     + '<div class="sw"><label><input type="checkbox" id="nDom"' + (n.acepta_domicilio ? ' checked' : '') + '> Domicilios' + bdg('Negocio') + '</label></div>'
     + '<div class="grid2"><div class="f"><label for="nCosto">Costo del domicilio</label><input id="nCosto" inputmode="numeric" value="' + miles(n.costo_domicilio || 0) + '"></div><div class="f"><label for="nMin">Pedido mínimo para domicilio</label><input id="nMin" inputmode="numeric" value="' + miles(n.pedido_minimo || 0) + '"></div></div>'
     : lock('Pedidos en la mesa y domicilios', 'QR por mesa con el número de mesa en el pedido, y domicilios con costo de envío y pedido mínimo.', 'Negocio');
+  const tk = n.modo_pedido === 'ticket', mets = n.metodos || ['efectivo'], ML = { efectivo: 'Efectivo', datafono: 'Datáfono', nequi: 'Nequi', transferencia: 'Transferencia o Bre-B' };
+  $('cardModo').innerHTML = '<h2>Cómo atiendes los pedidos</h2>' + (tiene('negocio') ? '<div class="sw" style="flex-direction:column;gap:10px"><label><input type="radio" name="nModo" value="whatsapp"' + (tk ? '' : ' checked') + '> <span><b>Por WhatsApp.</b> El pedido te llega armado a tu chat.</span></label>'
+      + '<label><input type="radio" name="nModo" value="ticket"' + (tk ? ' checked' : '') + '> <span><b>Con ticket y pantalla de pedidos.</b>' + bdg('Negocio') + ' El cliente pide como en una tienda en línea, recibe su número (ej. ' + esc((n.prefijo || 'A') + '-023') + ') y ve en su celular cuándo está listo. Tú lo manejas en la pestaña Pedidos.</span></label></div>'
+      + '<div id="modoTk"' + (tk ? '' : ' hidden') + ' style="display:grid;gap:14px"><div class="f"><span class="lab">¿Cuándo pagan los pedidos para llevar?</span><div class="sw" style="flex-direction:column;gap:8px"><label><input type="radio" name="nMom" value="antes"' + (n.pago_momento !== 'despues' ? ' checked' : '') + '> Pagan en caja y luego se prepara (comidas rápidas, plazoletas)</label><label><input type="radio" name="nMom" value="despues"' + (n.pago_momento === 'despues' ? ' checked' : '') + '> Se prepara de una y pagan al recoger o al recibir</label></div><span class="hint">En la mesa siempre se abre una cuenta: piden varias veces y pagan al final.</span></div>'
+      + '<div class="f"><span class="lab">Formas de pago que aceptas</span><div class="tgs">' + Object.entries(ML).map(([k, v]) => '<label><input type="checkbox" name="nMet" value="' + k + '"' + (mets.includes(k) ? ' checked' : '') + '> ' + v + '</label>').join('') + '</div></div>'
+      + '<div class="grid2"><div class="f"><label for="nPInfo">Datos para Nequi o transferencia</label><input id="nPInfo" maxlength="200" value="' + esc(n.pago_info || '') + '" placeholder="Nequi 300 000 0000 a nombre de…"></div><div class="f"><label for="nPref">Letra del ticket</label><input id="nPref" maxlength="2" value="' + esc(n.prefijo || 'A') + '"></div></div>'
+      + '<p class="hint" style="margin:0">Pronto: pago en línea con tu propia cuenta de Wompi (plan Pro).</p></div>'
+    : '<p style="margin:0;color:var(--soft)">Tus pedidos te llegan armados por WhatsApp.</p>' + lock('Tickets y pantalla de pedidos', 'El cliente pide como en una tienda en línea, recibe su número y ve en el celular cuándo está listo. Tú lo cobras en caja o al final y lo manejas en una pantalla de pedidos.', 'Negocio'));
+  document.querySelectorAll('input[name=nModo]').forEach(i => i.onchange = () => { $('modoTk').hidden = document.querySelector('input[name=nModo]:checked').value !== 'ticket'; });
   ['nCosto', 'nMin'].forEach(id => { if ($(id)) $(id).oninput = e => { e.target.value = miles(e.target.value); }; });
   $('cardIng').innerHTML = '<h2>Carta en inglés' + bdg('Pro') + '</h2>' + (tiene('pro') ? '<div class="sw"><label><input type="checkbox" id="nIng"' + (n.ingles ? ' checked' : '') + '> Mostrar el botón ES / EN en mi menú</label></div><p class="hint" style="margin:0">Luego escribe el nombre en inglés de cada plato y categoría. Los que no tengan traducción se muestran en español.</p>'
     : lock('Menú bilingüe para turistas', 'Tu carta con botón ES/EN y la traducción de cada plato.', 'Pro'));
@@ -685,13 +777,16 @@ $('fNeg').onsubmit = async e => {
   const nombre = $('nNombre').value.trim(); if (!nombre) return er.textContent = 'Escribe el nombre de tu restaurante.';
   const tel = $('nTel').value.trim(); let wa = solo($('nWa').value); if (!wa && solo(tel).length === 10 && solo(tel)[0] === '3') wa = '57' + solo(tel);
   if (wa.length === 10 && wa[0] === '3') wa = '57' + wa;
-  if (!/^\d{11,15}$/.test(wa)) return er.textContent = 'Escribe el WhatsApp donde recibirás los pedidos, con el 57 adelante (ej. 573100000000).';
+  if (!/^\d{11,15}$/.test(wa) && !(wa === '' && document.querySelector('input[name=nModo]:checked')?.value === 'ticket')) return er.textContent = 'Escribe el WhatsApp donde recibirás los pedidos, con el 57 adelante (ej. 573100000000).';
   const d = { nombre, ciudad: $('nCiudad').value.trim(), descripcion: $('nDesc').value.trim(), horario: $('nHorario').value.trim(), direccion: $('nDir').value.trim(), telefono: tel, whatsapp: wa,
     instagram: $('nIg').value.trim().replace(/^@/, ''), wifi: $('nWifi').value.trim(), nota_pedido: $('nNota').value.trim(), acepta_llevar: $('nLlevar').checked, color_marca: AP.c, fuente: AP.f,
     ...(logo ? { foto_url: logo } : {}), ...(portada !== undefined ? { portada_url: portada } : {}) };
   if ($('nMesa')) Object.assign(d, { acepta_mesa: $('nMesa').checked, mesas: Math.max(0, Math.min(200, Number($('nMesas').value) || 0)), acepta_domicilio: $('nDom').checked, costo_domicilio: Number(solo($('nCosto').value)) || 0, pedido_minimo: Number(solo($('nMin').value)) || 0 });
   if (d.acepta_mesa && !d.mesas) return er.textContent = 'Escribe cuántas mesas tienes para crear sus QR.';
   if ($('nIng')) d.ingles = $('nIng').checked;
+  const mo = document.querySelector('input[name=nModo]:checked');
+  if (mo) { d.modo_pedido = mo.value; if (mo.value === 'ticket') { d.pago_momento = document.querySelector('input[name=nMom]:checked').value; d.metodos = [...document.querySelectorAll('input[name=nMet]:checked')].map(i => i.value); d.pago_info = $('nPInfo').value.trim(); d.prefijo = ($('nPref').value.trim().toUpperCase().replace(/[^A-Z0-9]/g, '') || 'A').slice(0, 2);
+    if (!d.metodos.length) return er.textContent = 'Elige al menos una forma de pago.'; } }
   const nuevo = !N;
   try {
     await ocupado($('nGuardar'), async () => { $('nGuardar').textContent = 'Guardando…'; await Store.guardarNegocio(d); });
@@ -745,7 +840,7 @@ function pintarPlan() {
 (async () => {
   if (matchMedia('(prefers-color-scheme: dark)').matches) document.querySelector('meta[name=theme-color]').content = '#0f1012';
   const s = await Store.sesion().catch(() => null);
-  if (s) { await iniciar(); const h = location.hash.slice(1); if (VOLVIO_PAGO) ir('negocio'); else if (SEC[h]) ir(h); } else pintarLogin();
+  if (s) { await iniciar(); const h = location.hash.slice(1); if (VOLVIO_PAGO) ir('negocio'); else if (SEC[h]) ir(h); else if (modoTicket()) ir('pedidos'); } else pintarLogin();
 })();
 })();
 </script>

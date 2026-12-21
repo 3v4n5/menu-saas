@@ -125,6 +125,17 @@ textarea{min-height:70px;resize:vertical}
 .seg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 4px #0002}
 .err{color:light-dark(#b91c1c,#fca5a5);font-size:14px;min-height:1em}
 .hint{font-size:12.5px;color:var(--soft)}
+.steps{display:flex;gap:6px;list-style:none;margin:0;padding:0;font-size:12.5px;font-weight:700;color:var(--soft)}
+.steps li{flex:1;padding:6px 8px;border-radius:999px;background:var(--panel);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.steps li.on{background:var(--red);color:#fff}
+.lab2{font-size:13px;font-weight:600;color:var(--soft)}
+.mets{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.met{display:flex;align-items:center;gap:10px;padding:12px;border:1.5px solid var(--line);border-radius:12px;cursor:pointer;font-weight:600}
+.met:has(input:checked){border-color:var(--red);background:color-mix(in srgb,var(--red) 8%,var(--card))}
+.met input{width:18px;height:18px;min-height:0;accent-color:var(--red)}
+.mitk{display:flex;align-items:center;gap:12px;margin:12px 0 0;padding:12px 16px;border-radius:14px;background:var(--ink);color:var(--bg);text-decoration:none;font-weight:600}
+.mitk b{font-family:var(--fh,Archivo),sans-serif;font-size:20px}
+.mitk span:nth-of-type(1){flex:1}
 #toast{position:fixed;left:50%;bottom:90px;transform:translate(-50%,20px);opacity:0;background:var(--ink);color:var(--bg);padding:11px 16px;border-radius:12px;font-weight:600;z-index:100;transition:.25s;max-width:min(92vw,440px);text-align:center;pointer-events:none}
 #toast.on{opacity:1;transform:translate(-50%,0)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
@@ -138,7 +149,7 @@ textarea{min-height:70px;resize:vertical}
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script src="config.js"></script>
-<script src="store.js?v=1" data-publico="1"></script>
+<script src="store.js?v=2" data-publico="1"></script>
 <script>
 (() => {
 const $ = id => document.getElementById(id);
@@ -151,8 +162,8 @@ let N = null, CATS = [], PLATOS = [], NV = 'esencial', EN = false, CART = [], TI
 const KC = 'menu-carrito-' + SLUG;
 
 const T = {
-  es: { buscar: 'Buscar en el menú', otros: 'Otros', agotado: 'Agotado', disp: 'Disponible de {a} a {b}', ver: 'Ver pedido', agregar: 'Agregar', tu: 'Tu pedido', llevar: 'Para llevar', mesa: 'En la mesa', dom: 'Domicilio', nombre: 'Tu nombre', nmesa: 'Número de mesa', dir: 'Dirección de entrega', barrio: 'Barrio', pago: 'Forma de pago', nota: 'Nota para el restaurante', sub: 'Subtotal', costo: 'Domicilio', total: 'Total', enviar: 'Enviar pedido por WhatsApp', min: 'Pedido mínimo para domicilio: {m}', vacio: 'Tu pedido está vacío.', estas: 'Estás en la mesa {m}. Tu pedido llega directo a la cocina por WhatsApp.', obl: 'Obligatorio', elige: 'Elige hasta {m}', copiar: 'Copiar clave', wifi: 'WiFi', copiado: 'Clave del WiFi copiada', sinRes: 'No encontramos platos con esa búsqueda.', nota2: 'Ej. sin cebolla', iva: 'Precios en pesos colombianos (COP). Incluyen impuestos.', imp: 'Ver carta para imprimir', hh: 'Precio especial de {a} a {b}', pagos: ['Efectivo', 'Nequi', 'Transferencia', 'Tarjeta (datáfono)'], cant: 'Cantidad', soloMenu: 'Muestra este menú al mesero para pedir.', pausa: 'Este menú no está disponible en este momento.', noEx: 'No encontramos este menú.', revisa: 'Revisa el enlace o pídeselo al restaurante.', abrir: 'Abriendo WhatsApp…' },
-  en: { buscar: 'Search the menu', otros: 'Other', agotado: 'Sold out', disp: 'Available from {a} to {b}', ver: 'View order', agregar: 'Add', tu: 'Your order', llevar: 'Pick-up', mesa: 'At the table', dom: 'Delivery', nombre: 'Your name', nmesa: 'Table number', dir: 'Delivery address', barrio: 'Neighborhood', pago: 'Payment method', nota: 'Note for the kitchen', sub: 'Subtotal', costo: 'Delivery fee', total: 'Total', enviar: 'Send order via WhatsApp', min: 'Minimum order for delivery: {m}', vacio: 'Your order is empty.', estas: 'You are at table {m}. Your order goes straight to the kitchen via WhatsApp.', obl: 'Required', elige: 'Choose up to {m}', copiar: 'Copy password', wifi: 'WiFi', copiado: 'WiFi password copied', sinRes: 'No dishes match your search.', nota2: 'e.g. no onions', iva: 'Prices in Colombian pesos (COP). Taxes included.', imp: 'Printable menu', hh: 'Special price from {a} to {b}', pagos: ['Cash', 'Nequi', 'Bank transfer', 'Card'], cant: 'Quantity', soloMenu: 'Show this menu to your server to order.', pausa: 'This menu is not available right now.', noEx: 'We could not find this menu.', revisa: 'Check the link or ask the restaurant.', abrir: 'Opening WhatsApp…' },
+  es: { buscar: 'Buscar en el menú', otros: 'Otros', agotado: 'Agotado', disp: 'Disponible de {a} a {b}', ver: 'Ver pedido', agregar: 'Agregar', tu: 'Tu pedido', llevar: 'Para llevar', mesa: 'En la mesa', dom: 'Domicilio', nombre: 'Tu nombre', nmesa: 'Número de mesa', dir: 'Dirección de entrega', barrio: 'Barrio', pago: 'Forma de pago', nota: 'Nota para el restaurante', sub: 'Subtotal', costo: 'Domicilio', total: 'Total', enviar: 'Enviar pedido por WhatsApp', min: 'Pedido mínimo para domicilio: {m}', vacio: 'Tu pedido está vacío.', estas: 'Estás en la mesa {m}. Tu pedido llega directo a la cocina por WhatsApp.', obl: 'Obligatorio', elige: 'Elige hasta {m}', copiar: 'Copiar clave', wifi: 'WiFi', copiado: 'Clave del WiFi copiada', sinRes: 'No encontramos platos con esa búsqueda.', nota2: 'Ej. sin cebolla', iva: 'Precios en pesos colombianos (COP). Incluyen impuestos.', imp: 'Ver carta para imprimir', hh: 'Precio especial de {a} a {b}', pagos: ['Efectivo', 'Nequi', 'Transferencia', 'Tarjeta (datáfono)'], cant: 'Cantidad', soloMenu: 'Muestra este menú al mesero para pedir.', pausa: 'Este menú no está disponible en este momento.', noEx: 'No encontramos este menú.', revisa: 'Revisa el enlace o pídeselo al restaurante.', abrir: 'Abriendo WhatsApp…', seguir: 'Continuar', volver: 'Volver', datos: 'Tus datos', confirmar: 'Confirmar pedido', enviando: 'Enviando tu pedido…', tel: 'Teléfono', como: '¿Cómo vas a pagar?', mPagoA: 'Pagas en caja con tu número de ticket y ahí empezamos a prepararlo.', mPagoD: 'Lo preparamos de una y pagas al recoger.', mPagoDom: 'Pagas al recibir tu pedido.', mPagoM: 'Pagas al final, cuando pidas la cuenta.', nomH: 'Para llamarte cuando esté listo', miT: 'Tu pedido', met: { efectivo: 'Efectivo', datafono: 'Tarjeta (datáfono)', nequi: 'Nequi', transferencia: 'Transferencia' }, est: { por_cobrar: 'Por pagar en caja', nuevo: 'Recibido', preparando: 'En preparación', listo: '¡Listo!', entregado: 'Entregado', cancelado: 'Cancelado' } },
+  en: { buscar: 'Search the menu', otros: 'Other', agotado: 'Sold out', disp: 'Available from {a} to {b}', ver: 'View order', agregar: 'Add', tu: 'Your order', llevar: 'Pick-up', mesa: 'At the table', dom: 'Delivery', nombre: 'Your name', nmesa: 'Table number', dir: 'Delivery address', barrio: 'Neighborhood', pago: 'Payment method', nota: 'Note for the kitchen', sub: 'Subtotal', costo: 'Delivery fee', total: 'Total', enviar: 'Send order via WhatsApp', min: 'Minimum order for delivery: {m}', vacio: 'Your order is empty.', estas: 'You are at table {m}. Your order goes straight to the kitchen via WhatsApp.', obl: 'Required', elige: 'Choose up to {m}', copiar: 'Copy password', wifi: 'WiFi', copiado: 'WiFi password copied', sinRes: 'No dishes match your search.', nota2: 'e.g. no onions', iva: 'Prices in Colombian pesos (COP). Taxes included.', imp: 'Printable menu', hh: 'Special price from {a} to {b}', pagos: ['Cash', 'Nequi', 'Bank transfer', 'Card'], cant: 'Quantity', soloMenu: 'Show this menu to your server to order.', pausa: 'This menu is not available right now.', noEx: 'We could not find this menu.', revisa: 'Check the link or ask the restaurant.', abrir: 'Opening WhatsApp…', seguir: 'Continue', volver: 'Back', datos: 'Your details', confirmar: 'Place order', enviando: 'Sending your order…', tel: 'Phone', como: 'How will you pay?', mPagoA: 'Pay at the counter with your ticket number and we start cooking.', mPagoD: 'We start right away and you pay at pick-up.', mPagoDom: 'You pay when your order arrives.', mPagoM: 'You pay at the end, when you ask for the bill.', nomH: 'So we can call you when it is ready', miT: 'Your order', met: { efectivo: 'Cash', datafono: 'Card', nequi: 'Nequi', transferencia: 'Bank transfer' }, est: { por_cobrar: 'Pay at the counter', nuevo: 'Received', preparando: 'Being prepared', listo: 'Ready!', entregado: 'Delivered', cancelado: 'Cancelled' } },
 };
 const t = (k, v) => { let s = T[EN ? 'en' : 'es'][k]; if (v) for (const [a, b] of Object.entries(v)) s = s.replace('{' + a + '}', b); return s; };
 const TAGS = { nuevo: ['Nuevo', 'New'], popular: ['Popular', 'Popular'], chef: ['Recomendado', "Chef's pick"], picante: ['Picante', 'Spicy'], vegetariano: ['Vegetariano', 'Vegetarian'], vegano: ['Vegano', 'Vegan'], singluten: ['Sin gluten', 'Gluten free'], saludable: ['Saludable', 'Healthy'] };
@@ -174,7 +185,8 @@ const catAbierta = c => !c || NV === 'esencial' || U.enFranja(c.desde, c.hasta);
 const pedible = p => !p.agotado && catAbierta(catDe(p.categoria_id));
 const precio = p => U.precioAhora(p, NV);
 const conPromo = p => NV === 'pro' && p.precio_promo != null && precio(p) !== Number(p.precio);
-const tipos = () => !N || !N.whatsapp ? [] : [N.acepta_llevar && 'llevar', NV !== 'esencial' && N.acepta_mesa && 'mesa', NV !== 'esencial' && N.acepta_domicilio && 'domicilio'].filter(Boolean);
+const TICKET = () => N && N.modo_pedido === 'ticket' && NV !== 'esencial';
+const tipos = () => !N || (!TICKET() && !N.whatsapp) ? [] : [N.acepta_llevar && 'llevar', NV !== 'esencial' && N.acepta_mesa && 'mesa', NV !== 'esencial' && N.acepta_domicilio && 'domicilio'].filter(Boolean);
 const MESA = (() => { const m = String(Q.get('mesa') || '').replace(/[^0-9a-zA-Z-]/g, '').slice(0, 6); return m; })();
 
 /* ── carga ── */
@@ -221,7 +233,8 @@ function pintar() {
   if ($('wifi')) $('wifi').onclick = async () => { try { await navigator.clipboard.writeText(N.wifi); toast(t('copiado')); } catch {} };
   $('sb').onclick = () => { const q = $('q'); q.hidden = !q.hidden; if (!q.hidden) q.focus(); else { q.value = ''; pintarSecciones(); } };
   $('q').oninput = () => pintarSecciones();
-  $('cbB').onclick = abrirCarrito;
+  $('cbB').onclick = () => TICKET() ? abrirCheckout() : abrirCarrito();
+  pintarMiTicket();
   pintarSecciones(); pintarBarra();
 }
 
@@ -302,6 +315,72 @@ const subtotal = () => CART.reduce((s, c) => s + lineaU(c) * c.cant, 0);
 function pintarBarra() {
   const n = CART.reduce((s, c) => s + c.cant, 0);
   $('cb').hidden = !n || !tipos().length; $('cbN').textContent = n; $('cbT').textContent = pesos(subtotal());
+}
+
+/* ── pedido con ticket (estilo tienda en línea) ── */
+const KT = 'menu-tickets-' + SLUG;
+const misTickets = () => { try { return (JSON.parse(localStorage.getItem(KT)) || []).filter(x => Date.now() - x.t < 20 * 36e5); } catch { return []; } };
+const urlTicket = c => 'ticket.html?t=' + encodeURIComponent(c) + (Q.get('n') ? '&n=' + encodeURIComponent(SLUG) : '&demo=1');
+async function pintarMiTicket() {
+  const L = misTickets(); if (!L.length || !TICKET()) return;
+  const u = L[L.length - 1]; let r = null; try { r = await Store.ticket(u.c); } catch {}
+  if (!r || ['entregado', 'cancelado'].includes(r.pedido.estado) && !(r.cuenta && r.cuenta.abierta)) return;
+  const a = document.createElement('a'); a.href = urlTicket(u.c); a.className = 'mitk';
+  a.innerHTML = '<b>' + esc(r.pedido.ticket) + '</b><span>' + esc(t('est')[r.pedido.estado] || '') + '</span><span aria-hidden="true">→</span>';
+  document.querySelector('.hero .wrap').appendChild(a);
+}
+function abrirCheckout() {
+  const ts = tipos(); if (!TIPO || !ts.includes(TIPO)) TIPO = (MESA && ts.includes('mesa')) ? 'mesa' : ts[0];
+  const d = $('dC'), prev = JSON.parse(localStorage.getItem('menu-cliente') || '{}'), mets = (N.metodos && N.metodos.length ? N.metodos : ['efectivo']);
+  const lab = { llevar: t('llevar'), mesa: t('mesa'), domicilio: t('dom') };
+  let paso = 1;
+  const guardaCampos = () => { const o = JSON.parse(localStorage.getItem('menu-cliente') || '{}'); for (const [k, id] of [['nombre', 'cNom'], ['dir', 'cDir'], ['barrio', 'cBar'], ['tel', 'cTel']]) if ($(id)) o[k] = $(id).value.trim(); const m = d.querySelector('input[name=met]:checked'); if (m) o.met = m.value; localStorage.setItem('menu-cliente', JSON.stringify(o)); Object.assign(prev, o); };
+  const pinta = () => {
+    const sub = subtotal(), dom = TIPO === 'domicilio' ? Number(N.costo_domicilio || 0) : 0, falta = TIPO === 'domicilio' && sub < Number(N.pedido_minimo || 0);
+    const pasos = '<ol class="steps"><li' + (paso === 1 ? ' class="on"' : '') + '>1 · ' + t('tu') + '</li><li' + (paso === 2 ? ' class="on"' : '') + '>2 · ' + t('datos') + '</li><li>3 · Ticket</li></ol>';
+    let body = '';
+    if (paso === 1) {
+      body = (CART.length ? '<div>' + CART.map(c => { const p = PLATOS.find(x => x.id === c.id); return '<div class="ln"><div><b>' + esc(nom(p)) + '</b>' + (c.ops.length ? '<div class="d">' + esc(c.ops.map(o => o.n).join(', ')) + '</div>' : '') + (c.nota ? '<div class="d">“' + esc(c.nota) + '”</div>' : '') + '</div><b>' + pesos(lineaU(c) * c.cant) + '</b>'
+        + '<div class="qty" style="grid-column:1/-1"><button type="button" data-m="' + c.k + '" aria-label="−">−</button><b>' + c.cant + '</b><button type="button" data-a="' + c.k + '" aria-label="+">+</button></div></div>'; }).join('') + '</div>' : '<p class="hint">' + t('vacio') + '</p>')
+        + (ts.length > 1 ? '<div class="seg" role="group">' + ts.map(k => '<button type="button" data-t="' + k + '" aria-pressed="' + (TIPO === k) + '">' + lab[k] + '</button>').join('') + '</div>' : '<p style="margin:0;font-weight:700">' + lab[TIPO] + '</p>');
+    } else {
+      const msg = TIPO === 'mesa' ? t('mPagoM') : TIPO === 'domicilio' ? t('mPagoDom') : N.pago_momento === 'antes' ? t('mPagoA') : t('mPagoD');
+      body = '<div class="f"><label for="cNom">' + t('nombre') + '</label><input id="cNom" autocomplete="given-name" maxlength="40" value="' + esc(prev.nombre || '') + '"><span class="hint">' + t('nomH') + '</span></div>'
+        + (TIPO === 'mesa' ? '<div class="f"><label for="cMesa">' + t('nmesa') + '</label>' + (Number(N.mesas) > 0 ? '<select id="cMesa">' + Array.from({ length: Number(N.mesas) }, (_, i) => '<option' + (String(i + 1) === MESA ? ' selected' : '') + '>' + (i + 1) + '</option>').join('') + '</select>' : '<input id="cMesa" inputmode="numeric" maxlength="6" value="' + esc(MESA) + '">') + '</div>' : '')
+        + (TIPO === 'domicilio' ? '<div class="f"><label for="cDir">' + t('dir') + '</label><input id="cDir" autocomplete="street-address" maxlength="120" value="' + esc(prev.dir || '') + '"></div><div class="f"><label for="cBar">' + t('barrio') + '</label><input id="cBar" maxlength="60" value="' + esc(prev.barrio || '') + '"></div><div class="f"><label for="cTel">' + t('tel') + '</label><input id="cTel" type="tel" autocomplete="tel" maxlength="20" value="' + esc(prev.tel || '') + '"></div>' : '')
+        + '<div class="f"><span class="lab2">' + t('como') + '</span><div class="mets">' + mets.map((m, i) => '<label class="met"><input type="radio" name="met" value="' + m + '"' + ((prev.met ? prev.met === m : i === 0) ? ' checked' : '') + '><span>' + (t('met')[m] || m) + '</span></label>').join('') + '</div>'
+        + '<p class="hint" style="margin:0">' + msg + '</p><p class="hint" id="pInfo" style="margin:0"></p></div>'
+        + '<div class="f"><label for="cNota">' + t('nota') + '</label><textarea id="cNota" maxlength="200"></textarea></div>';
+    }
+    d.innerHTML = '<form method="dialog" novalidate><div class="dh">' + (paso === 2 ? '<button class="x" type="button" id="cBack" aria-label="' + t('volver') + '">←</button>' : '') + '<h2 id="dCt">' + (paso === 1 ? t('tu') : t('datos')) + '</h2><button class="x" type="button" data-x aria-label="Cerrar">✕</button></div><div class="db">' + pasos + body + '</div>'
+      + '<div class="df">' + (dom ? '<div class="tot"><span>' + t('sub') + '</span><span>' + pesos(sub) + '</span></div><div class="tot"><span>' + t('costo') + '</span><span>' + pesos(dom) + '</span></div>' : '')
+      + '<div class="tot big2"><span>' + t('total') + '</span><span>' + pesos(sub + dom) + '</span></div>' + (falta ? '<p class="err" style="margin:0">' + t('min', { m: pesos(N.pedido_minimo) }) + '</p>' : '') + '<div class="err" id="cErr"></div>'
+      + '<button class="btn pri" id="cGo" type="button"' + (!CART.length || falta ? ' disabled' : '') + '>' + (paso === 1 ? t('seguir') : t('confirmar') + ' · ' + pesos(sub + dom)) + '</button></div></form>';
+    d.querySelector('[data-x]').onclick = () => d.close();
+    if ($('cBack')) $('cBack').onclick = () => { guardaCampos(); paso = 1; pinta(); };
+    d.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { TIPO = b.dataset.t; pinta(); });
+    d.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { const c = CART.find(x => x.k === b.dataset.m); c.cant--; if (c.cant < 1) CART = CART.filter(x => x !== c); guardar(); pinta(); });
+    d.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { const c = CART.find(x => x.k === b.dataset.a); c.cant = Math.min(50, c.cant + 1); guardar(); pinta(); });
+    const info = () => { const m = d.querySelector('input[name=met]:checked'); if ($('pInfo')) $('pInfo').textContent = m && ['nequi', 'transferencia'].includes(m.value) && N.pago_info ? N.pago_info : ''; };
+    d.querySelectorAll('input[name=met]').forEach(i => i.onchange = info); info();
+    $('cGo').onclick = paso === 1 ? () => { paso = 2; pinta(); setTimeout(() => $('cNom') && !$('cNom').value && $('cNom').focus(), 50); } : confirmar;
+  };
+  async function confirmar() {
+    const e = $('cErr'); e.textContent = '';
+    const nombre = $('cNom').value.trim(); if (!nombre) { e.textContent = t('nombre') + ': ' + t('obl'); $('cNom').focus(); return; }
+    if (TIPO === 'domicilio' && (!$('cDir').value.trim() || !$('cTel').value.trim())) { e.textContent = t('dir') + ' / ' + t('tel') + ': ' + t('obl'); return; }
+    guardaCampos();
+    const b = $('cGo'); b.disabled = true; b.textContent = t('enviando');
+    const m = d.querySelector('input[name=met]:checked');
+    const cli = { nombre, metodo: m ? m.value : '', nota: $('cNota').value.trim(), telefono: $('cTel') ? $('cTel').value.trim() : '', direccion: $('cDir') ? $('cDir').value.trim() + ($('cBar').value.trim() ? ', ' + $('cBar').value.trim() : '') : '' };
+    try {
+      const r = await Store.pedido(SLUG, TIPO, TIPO === 'mesa' ? $('cMesa').value.trim() : '', CART.map(c => ({ id: c.id, cant: c.cant, ops: c.ops, nota: c.nota })), cli);
+      if (!r.codigo) throw new Error('No se pudo crear el ticket. Intenta de nuevo.');
+      const L = misTickets(); L.push({ c: r.codigo, t: Date.now() }); localStorage.setItem(KT, JSON.stringify(L.slice(-10)));
+      CART = []; guardar(); location.href = urlTicket(r.codigo);
+    } catch (x) { e.textContent = x.message; b.disabled = false; b.textContent = t('confirmar'); }
+  }
+  pinta(); d.showModal();
 }
 function abrirCarrito() {
   const ts = tipos(); if (!TIPO || !ts.includes(TIPO)) TIPO = (MESA && ts.includes('mesa')) ? 'mesa' : ts[0];

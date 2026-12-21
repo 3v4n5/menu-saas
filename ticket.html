@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#ffffff">
+<title>Tu pedido</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#faf8f5,#0f1012);--card:light-dark(#fff,#18191c);--ink:light-dark(#16140f,#f3f3f4);--soft:light-dark(#6a655c,#a3a7ae);
+--line:light-dark(#e9e4dc,#2a2c31);--panel:light-dark(#f3efe8,#1f2024);--red:#b45309;--red-ink:light-dark(#9a4508,#fbbf6a);--ok:light-dark(#137a3a,#4ade80);--wa:#1fa855}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--fb,Inter),system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+h1,h2{font-family:var(--fh,Archivo),"Arial Narrow",sans-serif;font-stretch:108%;font-weight:800;margin:0;line-height:1.1}
+.wrap{max-width:520px;margin:0 auto;padding:18px 16px 40px}
+.top{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.top .lg{width:44px;height:44px;border-radius:12px;background:var(--red);color:#fff;display:grid;place-items:center;font-weight:900;overflow:hidden;flex:none}
+.top .lg img{width:100%;height:100%;object-fit:cover}
+.top b{flex:1;font-size:17px}
+.top a{color:var(--soft);font-size:14px}
+.tk{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:22px;text-align:center;position:relative;overflow:hidden}
+.tk .lb{font-size:13px;font-weight:700;color:var(--soft);text-transform:uppercase;letter-spacing:.08em}
+.tk .num{font-family:var(--fh,Archivo),sans-serif;font-weight:900;font-size:clamp(64px,22vw,96px);line-height:1;margin:6px 0 4px;letter-spacing:-.02em}
+.tk .who{color:var(--soft)}
+.st{margin:18px 0 0;padding:14px;border-radius:14px;font-weight:700;font-size:18px;background:var(--panel)}
+.st.por_cobrar{background:color-mix(in srgb,#f59e0b 18%,var(--card));color:light-dark(#92400e,#fcd34d)}
+.st.listo{background:var(--ok);color:#fff;animation:pul 1.2s ease-in-out 4}
+.st.cancelado{background:light-dark(#fee2e2,#3b1212);color:light-dark(#991b1b,#fca5a5)}
+.st small{display:block;font-weight:500;font-size:14px;margin-top:4px;opacity:.9}
+@keyframes pul{50%{transform:scale(1.03)}}
+.bar{display:flex;gap:6px;margin-top:16px}
+.bar i{flex:1;height:6px;border-radius:99px;background:var(--line)}
+.bar i.on{background:var(--red)}
+.bar+.bl{display:flex;justify-content:space-between;font-size:11.5px;color:var(--soft);margin-top:6px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-top:14px}
+.card h2{font-size:18px;margin-bottom:6px}
+.ln{display:flex;gap:10px;padding:8px 0;border-top:1px solid var(--line);font-size:15px}
+.ln:first-of-type{border-top:0}
+.ln span{flex:1}
+.ln small{display:block;color:var(--soft);font-size:13px}
+.tot{display:flex;justify-content:space-between;font-weight:800;font-size:18px;padding-top:10px;border-top:2px solid var(--line);margin-top:6px}
+.pay{font-size:14px;color:var(--soft);margin:10px 0 0}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:50px;border-radius:14px;border:1px solid var(--line);background:var(--card);font:inherit;font-weight:700;color:inherit;text-decoration:none;margin-top:10px;cursor:pointer}
+.btn.pri{background:var(--red);border-color:var(--red);color:#fff}
+.btn[disabled]{opacity:.55}
+.mets{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.met{display:flex;gap:8px;align-items:center;padding:10px;border:1.5px solid var(--line);border-radius:12px;font-weight:600;cursor:pointer}
+.met:has(input:checked){border-color:var(--red)}
+.met input{accent-color:var(--red)}
+.ronda{padding:8px 0;border-top:1px solid var(--line)}
+.ronda:first-of-type{border-top:0}
+.ronda .h{display:flex;justify-content:space-between;font-size:13px;color:var(--soft);font-weight:600}
+.qr{display:flex;justify-content:center;margin-top:14px}
+.qr svg{width:120px;height:120px;background:#fff;padding:6px;border-radius:10px}
+.hint{font-size:13px;color:var(--soft);text-align:center;margin-top:16px}
+.empty{text-align:center;color:var(--soft);padding:30vh 16px}
+</style>
+</head>
+<body>
+<div class="wrap" id="raiz"><div class="empty">Cargando tu pedido…</div></div>
+<script src="config.js"></script>
+<script src="store.js?v=2"></script>
+<script src="qrcode.min.js"></script>
+<script>
+(() => {
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pesos = n => '$' + Math.round(Number(n) || 0).toLocaleString('es-CO');
+const Q = new URLSearchParams(location.search), COD = Q.get('t') || '', SLUG = Q.get('n') || '';
+const EN = localStorage.getItem('menu-lang') === 'en';
+const T = EN ? { tu: 'Your order', tk: 'Ticket', est: { por_cobrar: 'Pay at the counter', nuevo: 'Order received', preparando: 'Being prepared', listo: 'Your order is ready!', entregado: 'Delivered', cancelado: 'Order cancelled' },
+  sub: { por_cobrar: 'Show this number at the counter and pay {t}. Then we start cooking.', nuevo: '{a}', preparando: 'We will call you by your name.', listo: 'Pick it up at the counter.', listoD: 'It is on its way.', listoM: 'It is coming to your table.', entregado: 'Enjoy your meal!', cancelado: 'Please ask at the counter.' },
+  antes: n => n ? n + ' order(s) ahead of you.' : 'You are next.', pasos: ['Received', 'Preparing', 'Ready'], total: 'Total', pagado: 'Paid', pagar: 'Payment', mas: 'Order something else', cuenta: 'Ask for the bill', cta: 'Your table', mesa: 'Table', pidio: 'Bill requested. Someone will come to your table.', cerrada: 'Bill closed. Thank you!', ver: 'Back to the menu', escribir: 'Message the restaurant', auto: 'This page updates by itself. Keep it open.', noEx: 'We could not find this order.', como: 'How will you pay?', met: { efectivo: 'Cash', datafono: 'Card', nequi: 'Nequi', transferencia: 'Bank transfer' }, nota: 'Note' }
+  : { tu: 'Tu pedido', tk: 'Ticket', est: { por_cobrar: 'Paga en caja', nuevo: 'Pedido recibido', preparando: 'En preparación', listo: '¡Tu pedido está listo!', entregado: 'Entregado', cancelado: 'Pedido cancelado' },
+  sub: { por_cobrar: 'Muestra este número en caja y paga {t}. Ahí empezamos a prepararlo.', nuevo: '{a}', preparando: 'Te llamamos por tu nombre.', listo: 'Recógelo en el mostrador.', listoD: 'Ya va en camino.', listoM: 'Ya va para tu mesa.', entregado: '¡Buen provecho!', cancelado: 'Pregunta en caja, por favor.' },
+  antes: n => n ? 'Hay ' + n + ' pedido' + (n === 1 ? '' : 's') + ' antes del tuyo.' : 'Eres el siguiente.', pasos: ['Recibido', 'Preparando', 'Listo'], total: 'Total', pagado: 'Pagado', pagar: 'Pago', mas: 'Pedir algo más', cuenta: 'Pedir la cuenta', cta: 'Tu mesa', mesa: 'Mesa', pidio: 'Pediste la cuenta. Ya vamos a tu mesa.', cerrada: 'Cuenta cerrada. ¡Gracias por venir!', ver: 'Volver al menú', escribir: 'Escribir al restaurante', auto: 'Esta página se actualiza sola. Déjala abierta.', noEx: 'No encontramos este pedido.', como: '¿Cómo vas a pagar?', met: { efectivo: 'Efectivo', datafono: 'Tarjeta (datáfono)', nequi: 'Nequi', transferencia: 'Transferencia' }, nota: 'Nota' };
+document.documentElement.lang = EN ? 'en' : 'es';
+const menuUrl = mesa => 'index.html?' + (SLUG ? 'n=' + encodeURIComponent(SLUG) : 'demo=1') + (mesa ? '&mesa=' + encodeURIComponent(mesa) : '');
+let ultimo = '', primero = true, R = null;
+
+function sonar() { try { const c = new (window.AudioContext || window.webkitAudioContext)(); [0, .25].forEach(d => { const o = c.createOscillator(), g = c.createGain(); o.frequency.value = 880; o.connect(g); g.connect(c.destination); g.gain.setValueAtTime(.2, c.currentTime + d); g.gain.exponentialRampToValueAtTime(.001, c.currentTime + d + .2); o.start(c.currentTime + d); o.stop(c.currentTime + d + .22); }); } catch {} if (navigator.vibrate) navigator.vibrate([200, 100, 200]); }
+const lineas = items => items.map(i => '<div class="ln"><b>' + i.cant + '×</b><span>' + esc(i.nombre) + ((i.ops || []).length ? '<small>' + esc(i.ops.map(o => o.n).join(', ')) + '</small>' : '') + (i.nota ? '<small>' + T.nota + ': ' + esc(i.nota) + '</small>' : '') + '</span><span style="flex:none">' + pesos(i.precio * i.cant) + '</span></div>').join('');
+
+function pintar(r) {
+  R = r; const n = r.negocio, p = r.pedido, c = r.cuenta;
+  Store.util.aplicarMarca(n); document.title = p.ticket + ' · ' + n.nombre;
+  const est = (c && !c.abierta) ? 'entregado' : p.estado;
+  const paso = { por_cobrar: 0, nuevo: 1, preparando: 2, listo: 3, entregado: 3, cancelado: 0 }[est];
+  const sub = est === 'nuevo' ? T.antes(p.antes) : est === 'listo' ? (p.tipo === 'domicilio' ? T.sub.listoD : p.tipo === 'mesa' ? T.sub.listoM : T.sub.listo) : (T.sub[est] || '').replace('{t}', pesos(p.total));
+  const qr = qrcode(0, 'L'); qr.addData(p.ticket + ' ' + COD.slice(0, 6)); qr.make();
+  let h = '<div class="top"><div class="lg">' + (n.foto_url ? '<img src="' + esc(n.foto_url) + '" alt="">' : esc((n.nombre || '?')[0])) + '</div><b>' + esc(n.nombre) + '</b><a href="' + menuUrl(p.mesa) + '">' + T.ver + '</a></div>'
+    + '<div class="tk"><div class="lb">' + T.tk + (p.mesa ? ' · ' + T.mesa + ' ' + esc(p.mesa) : '') + '</div><div class="num">' + esc(p.ticket) + '</div><div class="who">' + esc(p.nombre) + '</div>'
+    + '<div class="st ' + est + '" role="status" aria-live="polite">' + T.est[est] + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</div>'
+    + (est !== 'cancelado' ? '<div class="bar">' + [1, 2, 3].map(i => '<i class="' + (paso >= i ? 'on' : '') + '"></i>').join('') + '</div><div class="bl">' + T.pasos.map(x => '<span>' + x + '</span>').join('') + '</div>' : '')
+    + (est === 'por_cobrar' ? '<div class="qr">' + qr.createSvgTag({ cellSize: 4, margin: 0, scalable: true }) + '</div>' : '') + '</div>';
+  if (c) {
+    h += '<div class="card"><h2>' + T.cta + ' · ' + T.mesa + ' ' + esc(c.mesa) + '</h2>' + c.pedidos.map(q => '<div class="ronda"><div class="h"><span>' + esc(q.ticket) + '</span><span>' + esc(T.est[q.estado] || '') + '</span></div>' + lineas(q.items) + '</div>').join('')
+      + '<div class="tot"><span>' + T.total + '</span><span>' + pesos(c.total) + '</span></div>';
+    if (!c.abierta) h += '<p class="pay">' + T.cerrada + '</p>';
+    else if (c.pide_cuenta) h += '<p class="pay"><b>' + T.pidio + '</b>' + (c.metodo ? ' · ' + (T.met[c.metodo] || '') : '') + '</p>';
+    else h += '<a class="btn" href="' + menuUrl(c.mesa) + '">' + T.mas + '</a><div style="margin-top:12px"><b style="font-size:14px">' + T.como + '</b><div class="mets">' + (n.metodos || ['efectivo']).map((m, i) => '<label class="met"><input type="radio" name="met" value="' + m + '"' + (i ? '' : ' checked') + '> ' + (T.met[m] || m) + '</label>').join('') + '</div></div><button class="btn pri" id="cta" type="button">' + T.cuenta + '</button>';
+    h += '</div>';
+  } else {
+    h += '<div class="card"><h2>' + T.tu + '</h2>' + lineas(p.items) + (p.tipo === 'domicilio' ? '' : '') + '<div class="tot"><span>' + T.total + '</span><span>' + pesos(p.total) + '</span></div>'
+      + '<p class="pay">' + T.pagar + ': ' + esc(T.met[p.metodo] || T.met.efectivo) + (p.pagado ? ' · <b style="color:var(--ok)">' + T.pagado + ' ✓</b>' : '') + '</p>'
+      + (!p.pagado && ['nequi', 'transferencia'].includes(p.metodo) && n.pago_info ? '<p class="pay">' + esc(n.pago_info) + '</p>' : '') + '</div>';
+  }
+  if (n.whatsapp) h += '<a class="btn" target="_blank" rel="noopener" href="https://wa.me/' + esc(n.whatsapp) + '?text=' + encodeURIComponent((EN ? 'Hi, about my order ' : 'Hola, sobre mi pedido ') + p.ticket) + '">' + T.escribir + '</a>';
+  if (!['entregado', 'cancelado'].includes(est)) h += '<p class="hint">' + T.auto + '</p>';
+  $('raiz').innerHTML = h;
+  if ($('cta')) $('cta').onclick = async () => { const b = $('cta'); b.disabled = true; const m = document.querySelector('input[name=met]:checked'); try { await Store.pedirCuenta(COD, m ? m.value : ''); await cargar(); } catch (e) { alert(e.message); b.disabled = false; } };
+  const clave = est + '|' + (c ? c.pedidos.map(q => q.estado).join(',') : '');
+  if (!primero && clave !== ultimo && (est === 'listo' || (c && c.pedidos.some(q => q.estado === 'listo')))) sonar();
+  ultimo = clave; primero = false;
+}
+async function cargar() {
+  let r = null; try { r = await Store.ticket(COD); } catch {}
+  if (!r) { if (!R) $('raiz').innerHTML = '<div class="empty">' + T.noEx + '<br><br><a href="' + menuUrl() + '">' + T.ver + '</a></div>'; return; }
+  pintar(r);
+}
+if (matchMedia('(prefers-color-scheme: dark)').matches) document.querySelector('meta[name=theme-color]').content = '#0f1012';
+cargar();
+setInterval(() => { if (!document.hidden && R && !(['entregado', 'cancelado'].includes(R.pedido.estado) && !(R.cuenta && R.cuenta.abierta))) cargar(); }, 5000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) cargar(); });
+})();
+</script>
+</body>
+</html>
