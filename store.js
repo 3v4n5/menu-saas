@@ -286,8 +286,8 @@
       const r = await fetch(base + '/auth/v1/token?grant_type=password', { method: 'POST', headers: { apikey: C.supabaseKey, ...J }, body: JSON.stringify({ email, password: pass }) });
       if (!r.ok) await falla(r); guardarSes(await r.json()); miN = null; return { email };
     },
-    async registrar(email, pass, nombre) {
-      const r = await fetch(base + '/auth/v1/signup?redirect_to=' + encodeURIComponent(volver()), { method: 'POST', headers: { apikey: C.supabaseKey, ...J }, body: JSON.stringify({ email, password: pass, data: { negocio: nombre || '' } }) });
+    async registrar(email, pass, nombre, persona) {
+      const r = await fetch(base + '/auth/v1/signup?redirect_to=' + encodeURIComponent(volver()), { method: 'POST', headers: { apikey: C.supabaseKey, ...J }, body: JSON.stringify({ email, password: pass, data: { negocio: nombre || '', nombre: persona || '' } }) });
       if (!r.ok) await falla(r); const j = await r.json();
       const ids = (j.user && j.user.identities) || j.identities;
       if (!j.access_token && Array.isArray(ids) && ids.length === 0) throw new Error('Ese correo ya tiene una cuenta de Devans. Pulsa «Ya tengo cuenta» y entra con tu contraseña (o usa «Olvidé mi contraseña»).');

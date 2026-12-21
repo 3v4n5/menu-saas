@@ -194,6 +194,7 @@ legend{font-family:var(--fh,Archivo),sans-serif;font-weight:800;font-size:15px;p
     <div class="logo" aria-hidden="true">M</div>
     <div><h1 id="lTitulo">Entra a tu panel</h1><p id="lSub">Administra tu carta, precios, fotos y pedidos.</p></div>
     <div class="demo-note" id="demoNote" hidden><b>Modo demo.</b> Los datos se guardan solo en este navegador, sin servidor. Entra con cualquier correo.</div>
+    <div class="f" id="fPersona" hidden><label for="lPersona">Tu nombre <i>*</i></label><input id="lPersona" autocomplete="name" placeholder="Ej. Laura Gómez"></div>
     <div class="f" id="fNombre" hidden><label for="lNom">Nombre de tu restaurante <i>*</i></label><input id="lNom" autocomplete="organization" placeholder="Ej. La Fonda de Cali"></div>
     <div class="f"><label for="lMail">Correo</label><input id="lMail" type="email" autocomplete="username" inputmode="email" placeholder="tucorreo@ejemplo.com"></div>
     <div class="f"><label for="lPass">Contraseña</label><input id="lPass" type="password" autocomplete="current-password" placeholder="••••••••"></div>
@@ -344,7 +345,7 @@ legend{font-family:var(--fh,Archivo),sans-serif;font-weight:800;font-size:15px;p
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script src="config.js"></script>
-<script src="store.js?v=5"></script>
+<script src="store.js?v=6"></script>
 <script src="qrcode.min.js"></script>
 <script>
 (() => {
@@ -378,7 +379,7 @@ const puedeRegistrar = () => !DEMO && window.CFG.permitirRegistro;
 const pintarLogin = () => {
   $('login').hidden = false; $('app').hidden = true;
   $('demoNote').hidden = !DEMO; $('lAlt').hidden = !puedeRegistrar(); $('lRec').hidden = DEMO || modoRegistro;
-  $('fNombre').hidden = !modoRegistro;
+  $('fNombre').hidden = !modoRegistro; $('fPersona').hidden = !modoRegistro;
   $('lTitulo').textContent = modoRegistro ? 'Crea tu menú digital' : 'Entra a tu panel';
   $('lSub').textContent = modoRegistro ? '30 días gratis con todas las funciones. Sin tarjeta.' : 'Administra tu carta, precios, fotos y pedidos.';
   $('lGo').textContent = DEMO ? 'Entrar al demo' : modoRegistro ? 'Crear cuenta' : 'Entrar';
@@ -396,10 +397,11 @@ $('fLogin').onsubmit = async e => {
   if (!DEMO) {
     if (!/^\S+@\S+\.\S+$/.test(mail)) return $('lErr').textContent = 'Escribe un correo válido.';
     if (pass.length < 8) return $('lErr').textContent = 'La contraseña debe tener al menos 8 caracteres.';
+    if (modoRegistro && !$('lPersona').value.trim()) return $('lErr').textContent = 'Escribe tu nombre.';
     if (modoRegistro && !$('lNom').value.trim()) return $('lErr').textContent = 'Escribe el nombre de tu restaurante.';
   }
   try {
-    await ocupado($('lGo'), async () => { $('lGo').textContent = 'Un momento…'; modoRegistro ? await Store.registrar(mail, pass, $('lNom').value.trim()) : await Store.entrar(mail, pass); });
+    await ocupado($('lGo'), async () => { $('lGo').textContent = 'Un momento…'; modoRegistro ? await Store.registrar(mail, pass, $('lNom').value.trim(), $('lPersona').value.trim()) : await Store.entrar(mail, pass); });
     await iniciar();
   } catch (er) { $('lErr').textContent = er.message; }
 };
