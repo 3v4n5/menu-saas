@@ -186,7 +186,8 @@
         const t = q.get('access_token');
         const r = await fetch(base + '/auth/v1/user', { headers: { apikey: C.supabaseKey, Authorization: 'Bearer ' + t } });
         if (!r.ok) throw 0;
-        guardarSes({ access_token: t, refresh_token: q.get('refresh_token'), expires_at: Number(q.get('expires_at')) || Math.floor(Date.now() / 1000) + Number(q.get('expires_in') || 3600), token_type: 'bearer', user: await r.json() });
+        const yo = await r.json(); /* desde el portal Mi cuenta (sso): si este panel ya tenía la sesión de esta misma persona, se conserva */
+        if (!(q.get('sso') && ses && ses.refresh_token && ses.user && ses.user.id === yo.id)) guardarSes({ access_token: t, refresh_token: q.get('refresh_token') || '', expires_at: Number(q.get('expires_at')) || Math.floor(Date.now() / 1000) + Number(q.get('expires_in') || 3600), token_type: 'bearer', user: yo });
         if (recup) recTok = t;
         if (recup) document.addEventListener('DOMContentLoaded', clavePide); if (recup && document.readyState !== 'loading') clavePide();
       } catch { window.__authError = 'El enlace ya no es válido o venció. Pide uno nuevo desde «Olvidé mi contraseña».'; setTimeout(() => { const e = document.getElementById('lErr'); if (e) e.textContent = window.__authError; }, 600); }
