@@ -69,6 +69,7 @@ main{padding-block:22px 90px}
 .tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--red)}
 .tabs{overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity}.tabs::-webkit-scrollbar{display:none}.tabs button{white-space:nowrap;flex:0 0 auto;scroll-snap-align:start;display:inline-flex;align-items:center;gap:6px}.tabs button .plan.sm{margin-left:0}
 @media (max-width:560px){.tabs button{padding:12px 12px}}
+.tabs.mas{-webkit-mask-image:linear-gradient(90deg,#000 80%,transparent);mask-image:linear-gradient(90deg,#000 80%,transparent)}
 .plan{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:800;background:var(--red);color:#fff;vertical-align:middle}
 .plan.sm{font-size:11px;padding:1px 8px;margin-left:6px}
 .lock{border:1.5px dashed var(--line);border-radius:12px;padding:14px;background:var(--card);font-size:14px;margin-top:12px}.lock b{display:block;margin-bottom:2px}
@@ -887,5 +888,7 @@ function pintarPlan() {
 })();
 })();
 </script>
+<script>/* pestañas en celular: desvanecido si hay más a la derecha y la activa se centra sola */
+document.querySelectorAll('.tabs').forEach(t => { const f = () => t.classList.toggle('mas', t.scrollLeft + t.clientWidth < t.scrollWidth - 4); t.addEventListener('scroll', f, { passive: true }); addEventListener('resize', f); setTimeout(f, 300); f(); t.addEventListener('click', e => { const b = e.target.closest('button'); if (b && t.scrollWidth > t.clientWidth) t.scrollTo({ left: b.offsetLeft - (t.clientWidth - b.offsetWidth) / 2, behavior: 'smooth' }); }); });</script>
 </body>
 </html>
