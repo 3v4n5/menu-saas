@@ -62,7 +62,7 @@ h1,h2{font-family:var(--fh,Archivo),"Arial Narrow",sans-serif;font-stretch:108%;
 <body>
 <div class="wrap" id="raiz"><div class="empty">Cargando tu pedido…</div></div>
 <script src="config.js"></script>
-<script src="store.js?v=2"></script>
+<script src="store.js?v=3"></script>
 <script src="qrcode.min.js"></script>
 <script>
 (() => {
@@ -73,10 +73,10 @@ const Q = new URLSearchParams(location.search), COD = Q.get('t') || '', SLUG = Q
 const EN = localStorage.getItem('menu-lang') === 'en';
 const T = EN ? { tu: 'Your order', tk: 'Ticket', est: { por_cobrar: 'Pay at the counter', nuevo: 'Order received', preparando: 'Being prepared', listo: 'Your order is ready!', entregado: 'Delivered', cancelado: 'Order cancelled' },
   sub: { por_cobrar: 'Show this number at the counter and pay {t}. Then we start cooking.', nuevo: '{a}', preparando: 'We will call you by your name.', listo: 'Pick it up at the counter.', listoD: 'It is on its way.', listoM: 'It is coming to your table.', entregado: 'Enjoy your meal!', cancelado: 'Please ask at the counter.' },
-  antes: n => n ? n + ' order(s) ahead of you.' : 'You are next.', pasos: ['Received', 'Preparing', 'Ready'], total: 'Total', pagado: 'Paid', pagar: 'Payment', mas: 'Order something else', cuenta: 'Ask for the bill', cta: 'Your table', mesa: 'Table', pidio: 'Bill requested. Someone will come to your table.', cerrada: 'Bill closed. Thank you!', ver: 'Back to the menu', escribir: 'Message the restaurant', auto: 'This page updates by itself. Keep it open.', noEx: 'We could not find this order.', como: 'How will you pay?', met: { efectivo: 'Cash', datafono: 'Card', nequi: 'Nequi', transferencia: 'Bank transfer' }, nota: 'Note' }
+  antes: n => n ? n + ' order(s) ahead of you.' : 'You are next.', pasos: ['Received', 'Preparing', 'Ready'], total: 'Total', pagado: 'Paid', pagar: 'Payment', mas: 'Order something else', cuenta: 'Ask for the bill', cta: 'Your table', mesa: 'Table', pidio: 'Bill requested. Someone will come to your table.', cerrada: 'Bill closed. Thank you!', ver: 'Back to the menu', escribir: 'Message the restaurant', auto: 'This page updates by itself. Keep it open.', noEx: 'We could not find this order.', como: 'How will you pay?', met: { en_linea: 'Online', efectivo: 'Cash', datafono: 'Card', nequi: 'Nequi', transferencia: 'Bank transfer' }, nota: 'Note', pagarYa: 'Pay online now', pagarCta: 'Pay the bill online', ctaPag: 'Bill paid online. Thank you!', verif: 'Confirming your payment…', noAprob: 'The payment was not approved. You can try again or pay at the counter.' }
   : { tu: 'Tu pedido', tk: 'Ticket', est: { por_cobrar: 'Paga en caja', nuevo: 'Pedido recibido', preparando: 'En preparación', listo: '¡Tu pedido está listo!', entregado: 'Entregado', cancelado: 'Pedido cancelado' },
   sub: { por_cobrar: 'Muestra este número en caja y paga {t}. Ahí empezamos a prepararlo.', nuevo: '{a}', preparando: 'Te llamamos por tu nombre.', listo: 'Recógelo en el mostrador.', listoD: 'Ya va en camino.', listoM: 'Ya va para tu mesa.', entregado: '¡Buen provecho!', cancelado: 'Pregunta en caja, por favor.' },
-  antes: n => n ? 'Hay ' + n + ' pedido' + (n === 1 ? '' : 's') + ' antes del tuyo.' : 'Eres el siguiente.', pasos: ['Recibido', 'Preparando', 'Listo'], total: 'Total', pagado: 'Pagado', pagar: 'Pago', mas: 'Pedir algo más', cuenta: 'Pedir la cuenta', cta: 'Tu mesa', mesa: 'Mesa', pidio: 'Pediste la cuenta. Ya vamos a tu mesa.', cerrada: 'Cuenta cerrada. ¡Gracias por venir!', ver: 'Volver al menú', escribir: 'Escribir al restaurante', auto: 'Esta página se actualiza sola. Déjala abierta.', noEx: 'No encontramos este pedido.', como: '¿Cómo vas a pagar?', met: { efectivo: 'Efectivo', datafono: 'Tarjeta (datáfono)', nequi: 'Nequi', transferencia: 'Transferencia' }, nota: 'Nota' };
+  antes: n => n ? 'Hay ' + n + ' pedido' + (n === 1 ? '' : 's') + ' antes del tuyo.' : 'Eres el siguiente.', pasos: ['Recibido', 'Preparando', 'Listo'], total: 'Total', pagado: 'Pagado', pagar: 'Pago', mas: 'Pedir algo más', cuenta: 'Pedir la cuenta', cta: 'Tu mesa', mesa: 'Mesa', pidio: 'Pediste la cuenta. Ya vamos a tu mesa.', cerrada: 'Cuenta cerrada. ¡Gracias por venir!', ver: 'Volver al menú', escribir: 'Escribir al restaurante', auto: 'Esta página se actualiza sola. Déjala abierta.', noEx: 'No encontramos este pedido.', como: '¿Cómo vas a pagar?', met: { en_linea: 'En línea', efectivo: 'Efectivo', datafono: 'Tarjeta (datáfono)', nequi: 'Nequi', transferencia: 'Transferencia' }, nota: 'Nota', pagarYa: 'Pagar ahora en línea', pagarCta: 'Pagar la cuenta en línea', ctaPag: 'Cuenta pagada en línea. ¡Gracias!', verif: 'Confirmando tu pago…', noAprob: 'El pago no fue aprobado. Puedes intentar de nuevo o pagar en caja.' };
 document.documentElement.lang = EN ? 'en' : 'es';
 const menuUrl = mesa => 'index.html?' + (SLUG ? 'n=' + encodeURIComponent(SLUG) : 'demo=1') + (mesa ? '&mesa=' + encodeURIComponent(mesa) : '');
 let ultimo = '', primero = true, R = null;
@@ -89,29 +89,35 @@ function pintar(r) {
   Store.util.aplicarMarca(n); document.title = p.ticket + ' · ' + n.nombre;
   const est = (c && !c.abierta) ? 'entregado' : p.estado;
   const paso = { por_cobrar: 0, nuevo: 1, preparando: 2, listo: 3, entregado: 3, cancelado: 0 }[est];
-  const sub = est === 'nuevo' ? T.antes(p.antes) : est === 'listo' ? (p.tipo === 'domicilio' ? T.sub.listoD : p.tipo === 'mesa' ? T.sub.listoM : T.sub.listo) : (T.sub[est] || '').replace('{t}', pesos(p.total));
+  const sub = est === 'por_cobrar' && p.metodo === 'en_linea' && n.en_linea ? (EN ? 'Pay online and we start cooking right away.' : 'Paga en línea y empezamos a prepararlo de una.') : est === 'nuevo' ? T.antes(p.antes) : est === 'listo' ? (p.tipo === 'domicilio' ? T.sub.listoD : p.tipo === 'mesa' ? T.sub.listoM : T.sub.listo) : (T.sub[est] || '').replace('{t}', pesos(p.total));
   const qr = qrcode(0, 'L'); qr.addData(p.ticket + ' ' + COD.slice(0, 6)); qr.make();
   let h = '<div class="top"><div class="lg">' + (n.foto_url ? '<img src="' + esc(n.foto_url) + '" alt="">' : esc((n.nombre || '?')[0])) + '</div><b>' + esc(n.nombre) + '</b><a href="' + menuUrl(p.mesa) + '">' + T.ver + '</a></div>'
     + '<div class="tk"><div class="lb">' + T.tk + (p.mesa ? ' · ' + T.mesa + ' ' + esc(p.mesa) : '') + '</div><div class="num">' + esc(p.ticket) + '</div><div class="who">' + esc(p.nombre) + '</div>'
-    + '<div class="st ' + est + '" role="status" aria-live="polite">' + T.est[est] + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</div>'
+    + '<div class="st ' + est + '" role="status" aria-live="polite">' + (est === 'por_cobrar' && p.metodo === 'en_linea' && n.en_linea ? (EN ? 'Pending payment' : 'Pago pendiente') : T.est[est]) + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</div>'
     + (est !== 'cancelado' ? '<div class="bar">' + [1, 2, 3].map(i => '<i class="' + (paso >= i ? 'on' : '') + '"></i>').join('') + '</div><div class="bl">' + T.pasos.map(x => '<span>' + x + '</span>').join('') + '</div>' : '')
     + (est === 'por_cobrar' ? '<div class="qr">' + qr.createSvgTag({ cellSize: 4, margin: 0, scalable: true }) + '</div>' : '') + '</div>';
   if (c) {
     h += '<div class="card"><h2>' + T.cta + ' · ' + T.mesa + ' ' + esc(c.mesa) + '</h2>' + c.pedidos.map(q => '<div class="ronda"><div class="h"><span>' + esc(q.ticket) + '</span><span>' + esc(T.est[q.estado] || '') + '</span></div>' + lineas(q.items) + '</div>').join('')
       + '<div class="tot"><span>' + T.total + '</span><span>' + pesos(c.total) + '</span></div>';
-    if (!c.abierta) h += '<p class="pay">' + T.cerrada + '</p>';
+    const metsC = (n.en_linea ? ['en_linea'] : []).concat(n.metodos || ['efectivo']);
+    if (c.pagada) h += '<p class="pay"><b style="color:var(--ok)">' + T.ctaPag + '</b></p>';
+    else if (!c.abierta) h += '<p class="pay">' + T.cerrada + '</p>';
+    else if (c.pide_cuenta && c.metodo === 'en_linea' && n.en_linea) h += '<p class="pay"><b>' + T.pidio + '</b></p><button class="btn pri" id="pagaC" type="button">' + T.pagarCta + ' · ' + pesos(c.total) + '</button>';
     else if (c.pide_cuenta) h += '<p class="pay"><b>' + T.pidio + '</b>' + (c.metodo ? ' · ' + (T.met[c.metodo] || '') : '') + '</p>';
-    else h += '<a class="btn" href="' + menuUrl(c.mesa) + '">' + T.mas + '</a><div style="margin-top:12px"><b style="font-size:14px">' + T.como + '</b><div class="mets">' + (n.metodos || ['efectivo']).map((m, i) => '<label class="met"><input type="radio" name="met" value="' + m + '"' + (i ? '' : ' checked') + '> ' + (T.met[m] || m) + '</label>').join('') + '</div></div><button class="btn pri" id="cta" type="button">' + T.cuenta + '</button>';
+    else h += '<a class="btn" href="' + menuUrl(c.mesa) + '">' + T.mas + '</a><div style="margin-top:12px"><b style="font-size:14px">' + T.como + '</b><div class="mets">' + metsC.map((m, i) => '<label class="met"><input type="radio" name="met" value="' + m + '"' + (i ? '' : ' checked') + '> ' + (T.met[m] || m) + '</label>').join('') + '</div></div><button class="btn pri" id="cta" type="button">' + T.cuenta + '</button>';
     h += '</div>';
   } else {
     h += '<div class="card"><h2>' + T.tu + '</h2>' + lineas(p.items) + (p.tipo === 'domicilio' ? '' : '') + '<div class="tot"><span>' + T.total + '</span><span>' + pesos(p.total) + '</span></div>'
       + '<p class="pay">' + T.pagar + ': ' + esc(T.met[p.metodo] || T.met.efectivo) + (p.pagado ? ' · <b style="color:var(--ok)">' + T.pagado + ' ✓</b>' : '') + '</p>'
       + (!p.pagado && ['nequi', 'transferencia'].includes(p.metodo) && n.pago_info ? '<p class="pay">' + esc(n.pago_info) + '</p>' : '') + '</div>';
+    if (!p.pagado && p.metodo === 'en_linea' && n.en_linea && p.estado !== 'cancelado') h += '<button class="btn pri" id="pagaP" type="button">' + T.pagarYa + ' · ' + pesos(p.total) + '</button>' + (MSG ? '<p class="pay" style="text-align:center">' + esc(MSG) + '</p>' : '');
   }
   if (n.whatsapp) h += '<a class="btn" target="_blank" rel="noopener" href="https://wa.me/' + esc(n.whatsapp) + '?text=' + encodeURIComponent((EN ? 'Hi, about my order ' : 'Hola, sobre mi pedido ') + p.ticket) + '">' + T.escribir + '</a>';
   if (!['entregado', 'cancelado'].includes(est)) h += '<p class="hint">' + T.auto + '</p>';
   $('raiz').innerHTML = h;
-  if ($('cta')) $('cta').onclick = async () => { const b = $('cta'); b.disabled = true; const m = document.querySelector('input[name=met]:checked'); try { await Store.pedirCuenta(COD, m ? m.value : ''); await cargar(); } catch (e) { alert(e.message); b.disabled = false; } };
+  if ($('cta')) $('cta').onclick = async () => { const b = $('cta'); b.disabled = true; const m = document.querySelector('input[name=met]:checked'); try { await Store.pedirCuenta(COD, m ? m.value : ''); if (m && m.value === 'en_linea') { const r = await Store.pagarEnLinea(COD, true); if (r && r.redirigiendo) return; } await cargar(); } catch (e) { alert(e.message); b.disabled = false; } };
+  const pagar = (id, cta) => { if ($(id)) $(id).onclick = async () => { const b = $(id); b.disabled = true; b.textContent = '…'; try { const r = await Store.pagarEnLinea(COD, cta); if (r && r.redirigiendo) return; await cargar(); } catch (e) { alert(e.message); b.disabled = false; } }; };
+  pagar('pagaP', false); pagar('pagaC', true);
   const clave = est + '|' + (c ? c.pedidos.map(q => q.estado).join(',') : '');
   if (!primero && clave !== ultimo && (est === 'listo' || (c && c.pedidos.some(q => q.estado === 'listo')))) sonar();
   ultimo = clave; primero = false;
@@ -122,7 +128,14 @@ async function cargar() {
   pintar(r);
 }
 if (matchMedia('(prefers-color-scheme: dark)').matches) document.querySelector('meta[name=theme-color]').content = '#0f1012';
-cargar();
+let MSG = '';
+(async () => {
+  const tx = Q.get('id');
+  if (tx) { history.replaceState(null, '', location.pathname + '?t=' + encodeURIComponent(COD) + (SLUG ? '&n=' + encodeURIComponent(SLUG) : '') + (Q.has('demo') ? '&demo=1' : ''));
+    $('raiz').innerHTML = '<div class="empty">' + T.verif + '</div>';
+    try { const r = await Store.verificarPago(COD, tx); if (r && r.estado && r.estado !== 'APPROVED') MSG = T.noAprob; } catch {} }
+  cargar();
+})();
 setInterval(() => { if (!document.hidden && R && !(['entregado', 'cancelado'].includes(R.pedido.estado) && !(R.cuenta && R.cuenta.abierta))) cargar(); }, 5000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) cargar(); });
 })();

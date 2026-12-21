@@ -262,6 +262,7 @@ legend{font-family:var(--fh,Archivo),sans-serif;font-weight:800;font-size:15px;p
           </div>
         </div>
         <div class="card" id="cardModo"></div>
+        <div class="card" id="cardWompi" hidden></div>
         <div class="card" id="cardPed">
           <h2>Cómo recibes pedidos</h2>
           <p style="margin:0;color:var(--soft)">El cliente arma el pedido en tu menú y te llega listo a WhatsApp. Sin comisión por pedido.</p>
@@ -343,7 +344,7 @@ legend{font-family:var(--fh,Archivo),sans-serif;font-weight:800;font-size:15px;p
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script src="config.js"></script>
-<script src="store.js?v=2"></script>
+<script src="store.js?v=3"></script>
 <script src="qrcode.min.js"></script>
 <script>
 (() => {
@@ -416,6 +417,7 @@ async function iniciar() {
   $('login').hidden = true; $('app').hidden = false; $('reiniciar').hidden = !DEMO;
   pintarTodo();
   if (!N) { ir('negocio'); toast('Completa los datos de tu restaurante para empezar.'); }
+  else if (modoTicket() && !SEC[location.hash.slice(1)]) ir('pedidos');
 }
 const pintarTodo = () => { $('tabO').hidden = !N; vigilar(); pintarCab(); pintarVig(); pintarDemoBar(); pintarCarta(); pintarNegocio(); pintarPlan(); const t = tabActual(); if (t === 'pedidos') pintarOrdenes(); if (t === 'qr') pintarQR(); if (t === 'estadisticas') pintarEst(); };
 function pintarCab() {
@@ -602,7 +604,7 @@ $('pDel').onclick = async () => {
 /* ───── pedidos con ticket ───── */
 const modoTicket = () => N && N.modo_pedido === 'ticket' && tiene('negocio');
 const EST = { por_cobrar: 'Por cobrar', nuevo: 'Nuevos', preparando: 'En preparación', listo: 'Listos' };
-const METL = { efectivo: 'Efectivo', datafono: 'Datáfono', nequi: 'Nequi', transferencia: 'Transferencia', '': 'Sin elegir' };
+const METL = { en_linea: 'En línea (Wompi)', efectivo: 'Efectivo', datafono: 'Datáfono', nequi: 'Nequi', transferencia: 'Transferencia', '': 'Sin elegir' };
 let ORD = { pedidos: [], cuentas: [] }, ordT = null, vistos = null, sonido = localStorage.getItem('menu-sonido') === '1', verHechos = false;
 const tkLbl = p => (N.prefijo || 'A') + '-' + String(p.numero).padStart(3, '0');
 const hace = f => { const m = Math.max(0, Math.round((Date.now() - new Date(f)) / 6e4)); return m < 1 ? 'ahora' : m < 60 ? 'hace ' + m + ' min' : 'hace ' + Math.floor(m / 60) + ' h ' + (m % 60) + ' min'; };
@@ -646,7 +648,7 @@ function pintarTablero() {
   const cts = ORD.cuentas.map(c => { const ps = P.filter(p => p.cuenta_id === c.id && p.estado !== 'cancelado'); return { c, ps, tot: ps.reduce((t, p) => t + Number(p.total), 0) }; });
   el.innerHTML = '<div class="obar"><input class="search" id="oQ" type="search" placeholder="Buscar ticket o nombre" aria-label="Buscar ticket"><label class="ag' + (sonido ? ' on' : '') + '"><input type="checkbox" id="oSon"' + (sonido ? ' checked' : '') + '> Sonido al llegar un pedido</label><a class="btn sm" target="_blank" rel="noopener" href="' + esc(menuUrl()) + '">Abrir mi menú ↗</a></div>'
     + '<div class="board">' + cols.map(e => '<div class="col"><h3>' + EST[e] + ' <span class="hint">' + col(e).length + '</span></h3>' + (col(e).length ? col(e).map(tarjetaOrden).join('') : '<p class="hint">Nada por ahora.</p>') + '</div>').join('') + '</div>'
-    + (cts.length || tiene('negocio') && N.acepta_mesa ? '<div class="card" style="margin-top:16px"><h2>Mesas abiertas</h2>' + (cts.length ? cts.map(({ c, ps, tot }) => '<div class="crow' + (c.pide_cuenta ? ' pide' : '') + '"><b>Mesa ' + esc(c.mesa) + ' <span class="hint">' + ps.length + ' pedido(s) · ' + hace(c.creado) + '</span>' + (c.pide_cuenta ? ' <span class="plan sm">Pide la cuenta' + (c.metodo ? ' · ' + METL[c.metodo] : '') + '</span>' : '') + '</b><b>' + pesos(tot) + '</b><button class="btn sm pri" type="button" data-cc="' + esc(c.id) + '" data-ct="' + tot + '" data-cm="' + esc(c.mesa) + '">Cerrar cuenta</button></div>').join('') : '<p class="hint" style="margin:0">No hay mesas con cuenta abierta.</p>') + '</div>' : '')
+    + (cts.length || tiene('negocio') && N.acepta_mesa ? '<div class="card" style="margin-top:16px"><h2>Mesas abiertas</h2>' + (cts.length ? cts.map(({ c, ps, tot }) => '<div class="crow' + (c.pide_cuenta ? ' pide' : '') + '"><b>Mesa ' + esc(c.mesa) + ' <span class="hint">' + ps.length + ' pedido(s) · ' + hace(c.creado) + '</span>' + (c.pagada ? ' <span class="plan sm" style="background:var(--ok)">Pagada en línea</span>' : c.pide_cuenta ? ' <span class="plan sm">Pide la cuenta' + (c.metodo ? ' · ' + METL[c.metodo] : '') + '</span>' : '') + '</b><b>' + pesos(tot) + '</b><button class="btn sm pri" type="button" data-cc="' + esc(c.id) + '" data-ct="' + tot + '" data-cm="' + esc(c.mesa) + '">Cerrar cuenta</button></div>').join('') : '<p class="hint" style="margin:0">No hay mesas con cuenta abierta.</p>') + '</div>' : '')
     + '<div class="card" style="margin-top:16px"><button class="btn sm ghost" type="button" id="oHechos">' + (verHechos ? 'Ocultar' : 'Ver') + ' entregados y cancelados de hoy (' + hechos.length + ')</button>' + (verHechos ? hechos.map(p => '<div class="crow"><b>' + tkLbl(p) + ' · ' + esc(p.nombre) + ' <span class="hint">' + (p.estado === 'cancelado' ? 'Cancelado' : 'Entregado') + ' · ' + hace(p.actualizado || p.creado) + '</span></b><b>' + pesos(p.total) + '</b></div>').join('') : '') + '</div>'
     + '<p class="hint">Se actualiza solo cada 5 segundos. Puedes dejar esta pantalla abierta en una tablet en la caja o la cocina.</p>';
   const q = $('oQ'); q.value = pintarTablero.q || ''; q.oninput = () => { pintarTablero.q = q.value; filtrarOrd(); }; filtrarOrd();
@@ -664,6 +666,43 @@ function pintarTablero() {
   });
 }
 function filtrarOrd() { const q = (pintarTablero.q || '').trim().toLowerCase(); document.querySelectorAll('#pO .ord').forEach(o => { o.hidden = !!q && !o.textContent.toLowerCase().includes(q); }); }
+
+
+/* ───── pago en línea con la cuenta de Wompi del restaurante (Pro) ───── */
+const URL_EVENTOS = (window.CFG.supabaseUrl || 'https://yuhygastwphvacjbxquh.supabase.co').replace(/\/$/, '') + '/functions/v1/menu-pago';
+async function pintarWompi() {
+  const el = $('cardWompi'); if (!N || !modoTicket()) { el.hidden = true; return; }
+  el.hidden = false;
+  if (!tiene('pro')) { el.innerHTML = '<h2>Pago en línea</h2>' + lock('Cobra en línea con tu propia cuenta de Wompi', 'Tus clientes pagan con tarjeta, PSE o Nequi al pedir o al pedir la cuenta, y el dinero llega directo a tu cuenta. Sin comisión de Devans.', 'Pro'); return; }
+  el.innerHTML = '<h2>Pago en línea' + bdg('Pro') + '</h2><p class="hint">Cargando…</p>';
+  let e = { conectado: false }; try { e = await Store.wompiEstado(); } catch (x) {}
+  const paso = (n, tx) => '<li><b>' + n + '.</b> ' + tx + '</li>';
+  el.innerHTML = '<h2>Pago en línea' + bdg('Pro') + '</h2>'
+    + '<p style="margin:0;color:var(--soft)">Tus clientes pagan con tarjeta, PSE, Nequi o Bancolombia en la página segura de Wompi y <b>el dinero llega directo a tu cuenta de Wompi</b>. Devans no cobra comisión; Wompi cobra su tarifa normal a tu comercio.</p>'
+    + (e.conectado ? '<div class="linkbox" style="justify-content:space-between"><span><b style="color:var(--ok)">✓ Conectado</b> · ' + (e.modo === 'pruebas' ? 'modo de pruebas' : 'producción') + ' · <code>' + esc(e.publica) + '</code></span><button class="btn sm danger" id="wQuitar" type="button">Desconectar</button></div>'
+      + (e.modo === 'pruebas' ? '<p class="hint" style="margin:0">Estás en modo de pruebas: los pagos no son reales. Cuando Wompi apruebe tu comercio, pega aquí tus llaves de producción.</p>' : '') : '')
+    + '<details' + (e.conectado ? '' : ' open') + '><summary style="cursor:pointer;font-weight:700">' + (e.conectado ? 'Cambiar llaves' : 'Conectar mi cuenta de Wompi') + '</summary><ol style="margin:10px 0;padding-left:0;list-style:none;display:grid;gap:6px;font-size:14px">'
+    + paso(1, 'Crea o entra a tu cuenta en <a href="https://comercios.wompi.co" target="_blank" rel="noopener">comercios.wompi.co</a> (a nombre de tu negocio).')
+    + paso(2, 'Ve a <b>Desarrollo → Programadores</b> y copia la <b>llave pública</b> y el <b>secreto de integridad</b>.')
+    + paso(3, 'En esa misma página, en <b>URL de eventos</b>, pega esta dirección (así el pago se confirma aunque el cliente cierre la ventana): <span class="linkbox" style="margin-top:6px"><code>' + esc(URL_EVENTOS) + '</code><button class="btn sm" type="button" id="wCopy">Copiar</button></span>')
+    + paso(4, 'Pega tus llaves aquí. La de integridad queda guardada cifrada en el servidor: nadie la puede ver, ni siquiera desde este panel.') + '</ol>'
+    + '<div class="grid2"><div class="f"><label for="wPub">Llave pública</label><input id="wPub" autocomplete="off" spellcheck="false" placeholder="pub_prod_…" value="' + esc(e.conectado ? e.publica : '') + '"></div>'
+    + '<div class="f"><label for="wInt">Secreto de integridad</label><input id="wInt" type="password" autocomplete="off" spellcheck="false" placeholder="' + (e.conectado ? 'Déjalo vacío para conservar el actual (' + esc(e.integridad) + ')' : 'prod_integrity_…') + '"></div></div>'
+    + '<div class="err" id="wErr" role="alert"></div><div><button class="btn pri" id="wGo" type="button">' + (e.conectado ? 'Guardar llaves' : 'Conectar Wompi') + '</button></div></details>'
+    + '<p class="hint" style="margin:0">Con Wompi conectado, «Pagar en línea» aparece primero entre las formas de pago. Si el cliente prefiere, sigue pudiendo pagar en caja.</p>';
+  $('wCopy').onclick = () => navigator.clipboard.writeText(URL_EVENTOS).then(() => toast('Dirección copiada'), () => toast('Cópiala manualmente', true));
+  $('wGo').onclick = async () => {
+    const pub = $('wPub').value.trim(), integ = $('wInt').value.trim(); $('wErr').textContent = '';
+    if (!/^pub_(test|prod)_/.test(pub)) return $('wErr').textContent = 'La llave pública empieza por pub_prod_ (o pub_test_ si estás probando).';
+    if (!e.conectado && !integ) return $('wErr').textContent = 'Pega también el secreto de integridad.';
+    try { await ocupado($('wGo'), () => Store.wompiGuardar(pub, integ)); $('wInt').value = ''; await recargar(); toast('Wompi conectado'); pintarWompi(); }
+    catch (x) { $('wErr').textContent = x.message; }
+  };
+  if ($('wQuitar')) $('wQuitar').onclick = async () => {
+    if (!await confirmar('¿Desconectar Wompi?', 'Tus clientes dejarán de ver «Pagar en línea». Puedes volver a conectarlo cuando quieras.', 'Desconectar')) return;
+    try { await Store.wompiQuitar(); await recargar(); toast('Wompi desconectado'); pintarWompi(); } catch (x) { toast(x.message, true); }
+  };
+}
 
 /* ───── QR y mesas ───── */
 const svgQR = (txt, cell) => { const qr = qrcode(0, 'M'); qr.addData(txt); qr.make(); return qr.createSvgTag({ cellSize: cell || 6, margin: 2, scalable: true }); };
@@ -754,9 +793,10 @@ function pintarNegocio() {
       + '<div id="modoTk"' + (tk ? '' : ' hidden') + ' style="display:grid;gap:14px"><div class="f"><span class="lab">¿Cuándo pagan los pedidos para llevar?</span><div class="sw" style="flex-direction:column;gap:8px"><label><input type="radio" name="nMom" value="antes"' + (n.pago_momento !== 'despues' ? ' checked' : '') + '> Pagan en caja y luego se prepara (comidas rápidas, plazoletas)</label><label><input type="radio" name="nMom" value="despues"' + (n.pago_momento === 'despues' ? ' checked' : '') + '> Se prepara de una y pagan al recoger o al recibir</label></div><span class="hint">En la mesa siempre se abre una cuenta: piden varias veces y pagan al final.</span></div>'
       + '<div class="f"><span class="lab">Formas de pago que aceptas</span><div class="tgs">' + Object.entries(ML).map(([k, v]) => '<label><input type="checkbox" name="nMet" value="' + k + '"' + (mets.includes(k) ? ' checked' : '') + '> ' + v + '</label>').join('') + '</div></div>'
       + '<div class="grid2"><div class="f"><label for="nPInfo">Datos para Nequi o transferencia</label><input id="nPInfo" maxlength="200" value="' + esc(n.pago_info || '') + '" placeholder="Nequi 300 000 0000 a nombre de…"></div><div class="f"><label for="nPref">Letra del ticket</label><input id="nPref" maxlength="2" value="' + esc(n.prefijo || 'A') + '"></div></div>'
-      + '<p class="hint" style="margin:0">Pronto: pago en línea con tu propia cuenta de Wompi (plan Pro).</p></div>'
+      + '</div>'
     : '<p style="margin:0;color:var(--soft)">Tus pedidos te llegan armados por WhatsApp.</p>' + lock('Tickets y pantalla de pedidos', 'El cliente pide como en una tienda en línea, recibe su número y ve en el celular cuándo está listo. Tú lo cobras en caja o al final y lo manejas en una pantalla de pedidos.', 'Negocio'));
   document.querySelectorAll('input[name=nModo]').forEach(i => i.onchange = () => { $('modoTk').hidden = document.querySelector('input[name=nModo]:checked').value !== 'ticket'; });
+  pintarWompi();
   ['nCosto', 'nMin'].forEach(id => { if ($(id)) $(id).oninput = e => { e.target.value = miles(e.target.value); }; });
   $('cardIng').innerHTML = '<h2>Carta en inglés' + bdg('Pro') + '</h2>' + (tiene('pro') ? '<div class="sw"><label><input type="checkbox" id="nIng"' + (n.ingles ? ' checked' : '') + '> Mostrar el botón ES / EN en mi menú</label></div><p class="hint" style="margin:0">Luego escribe el nombre en inglés de cada plato y categoría. Los que no tengan traducción se muestran en español.</p>'
     : lock('Menú bilingüe para turistas', 'Tu carta con botón ES/EN y la traducción de cada plato.', 'Pro'));
@@ -820,7 +860,7 @@ if (VOLVIO_PAGO) history.replaceState(null, '', location.pathname + location.has
 function tablaPlanes() {
   const F = [['Platos en la carta', '80', '300', 'Sin límite'], ['Fotos, etiquetas y «agotado» en un toque', '✓', '✓', '✓'], ['QR del menú y carta para imprimir', '✓', '✓', '✓'], ['Pedidos por WhatsApp para llevar', '✓', '✓', '✓'],
     ['Opciones, términos y adicionales con precio', '—', '✓', '✓'], ['Pedidos en la mesa con QR por mesa', '—', '✓', '✓'], ['Domicilios con costo y pedido mínimo', '—', '✓', '✓'], ['Categorías por horario (desayuno, almuerzo)', '—', '✓', '✓'],
-    ['Estadísticas: visitas, pedidos y más pedidos', '—', '✓', '✓'], ['Promociones y happy hour', '—', '—', '✓'], ['Carta en inglés (ES/EN)', '—', '—', '✓'], ['Exportar pedidos a Excel', '—', '—', '✓'], ['Un segundo servicio Devans incluido', '—', '—', '✓']];
+    ['Estadísticas: visitas, pedidos y más pedidos', '—', '✓', '✓'], ['Pedidos con ticket, pantalla de pedidos y cuenta por mesa', '—', '✓', '✓'], ['Pago en línea con tu propia cuenta de Wompi', '—', '—', '✓'], ['Promociones y happy hour', '—', '—', '✓'], ['Carta en inglés (ES/EN)', '—', '—', '✓'], ['Exportar pedidos a Excel', '—', '—', '✓'], ['Un segundo servicio Devans incluido', '—', '—', '✓']];
   return '<div style="overflow-x:auto"><table class="ptab"><tr><th>Qué incluye cada plan</th><th>Esencial</th><th>Negocio</th><th>Pro</th></tr>'
     + F.map(f => '<tr><td>' + f[0] + '</td>' + f.slice(1).map(x => '<td>' + x + '</td>').join('') + '</tr>').join('') + '<tr><td><b>Precio al mes</b></td><td>$49.000</td><td>$89.000</td><td>$149.000</td></tr></table></div>'
     + '<p class="hint" style="margin:8px 0 0">Sin comisión por pedido en ningún plan. Durante la prueba ves todo; al terminar te quedas con las funciones del plan que pagues.</p>';
@@ -828,7 +868,7 @@ function tablaPlanes() {
 function pintarPlan() {
   if (!N) { $('planBox').innerHTML = ''; return; }
   const b = DEMO ? NIV : base();
-  const inc = { esencial: 'Hasta 80 platos con fotos, QR, carta imprimible y pedidos por WhatsApp para llevar.', negocio: 'Hasta 300 platos, opciones y adicionales, pedidos en mesa, domicilios, horarios y estadísticas.', pro: 'Platos sin límite, promociones y happy hour, carta en inglés y exportar pedidos.' };
+  const inc = { esencial: 'Hasta 80 platos con fotos, QR, carta imprimible y pedidos por WhatsApp para llevar.', negocio: 'Hasta 300 platos, pedidos con ticket y pantalla de pedidos, cuenta por mesa, domicilios, opciones, horarios y estadísticas.', pro: 'Platos sin límite, pago en línea con tu Wompi, promociones y happy hour, carta en inglés y exportar pedidos.' };
   $('planBox').innerHTML = '<div class="card" style="margin-bottom:14px"><h2>Tu plan <span class="plan">' + NOMV[b] + '</span></h2><p style="margin:0;color:var(--soft)">' + esc(inc[b]) + (enPrueba() ? ' Durante la prueba gratis tienes todas las funciones (como Pro).' : '') + '</p>'
     + '<p class="hint" style="margin:8px 0 0">Platos: ' + PL.length + (U.LIMP[NIV] === Infinity ? '' : ' de ' + U.LIMP[NIV]) + '</p>'
     + tablaPlanes() + cajaPago(b) + '</div>';

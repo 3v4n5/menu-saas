@@ -36,7 +36,7 @@
   const ext = b => b.type === 'image/webp' ? 'webp' : 'jpg';
 
   /* ─────────── MODO DEMO ─────────── */
-  const KD = 'menu-demo-v2';
+  const KD = 'menu-demo-v3';
   const dd = n => { const x = new Date(Date.now() - n * 864e5); return x.toISOString().slice(0, 10); };
   const semilla = () => {
     const c = [['c1', 'Desayunos', 'Breakfast', '06:00', '11:00'], ['c2', 'Almuerzo del día', "Today's lunch", '11:00', '15:30'], ['c3', 'Platos fuertes', 'Main dishes'], ['c4', 'Bebidas', 'Drinks'], ['c5', 'Postres', 'Desserts']]
@@ -61,12 +61,12 @@
     const hace = m => new Date(Date.now() - m * 6e4).toISOString(), it = (i, cant, nota, ops) => ({ id: P[i].id, nombre: P[i].nombre, cant, precio: P[i].precio + (ops ? 5000 : 0), ops: ops || [], nota: nota || '' });
     const act = [['por_cobrar', 'llevar', '', [it(3, 1, 'Sin chicharrón')], 'Camila', 'nequi', 2], ['nuevo', 'llevar', '', [it(5, 1), it(7, 2)], 'Jorge', 'efectivo', 5], ['preparando', 'mesa', '5', [it(3, 2, '', [{ g: 'Bebida', n: 'Jugo de lulo' }]), it(8, 2)], 'Mesa 5', '', 9, 'cta5'], ['listo', 'domicilio', '', [it(4, 1)], 'Andrés', 'datafono', 14]];
     act.forEach(([estado, tipo, mesa, items, nombre, metodo, min, cta], i) => ped.unshift({ id: 'a' + i, tipo, mesa, items, total: items.reduce((t, x) => t + x.precio * x.cant, 0) + (tipo === 'domicilio' ? 5000 : 0), creado: hace(min), estado, pagado: estado !== 'por_cobrar' && tipo !== 'mesa', numero: 21 + (3 - i), codigo: 'demo' + i, metodo, nombre, telefono: tipo === 'domicilio' ? '300 000 0000' : '', direccion: tipo === 'domicilio' ? 'Cra. 4 # 8-15, San Antonio' : '', nota: '', cuenta_id: cta || null }));
-    const cuentas = [{ id: 'cta5', mesa: '5', abierta: true, pide_cuenta: false, metodo: '', creado: hace(9) }];
+    const cuentas = [{ id: 'cta5', mesa: '5', abierta: true, pide_cuenta: false, pagada: false, metodo: '', creado: hace(9) }];
     const vis = {}; for (let i = 0; i < 14; i++) vis[dd(i)] = 30 + ((i * 17) % 40);
     return {
       sesion: false, nivel: 'pro', categorias: c, platos: P, pedidos: ped, visitas: vis, cuentas,
       negocio: { id: 'n1', slug: C.slug || 'demo', nombre: 'La Fonda de Cali', descripcion: 'Comida típica vallecaucana desde 1998.', ciudad: 'Cali', direccion: 'Cra. 5 # 10-20, San Antonio', telefono: '602 000 0000', whatsapp: '573000000000', instagram: '', horario: 'Lun a dom · 7 am a 9 pm', wifi: 'LaFonda2024', foto_url: '', portada_url: 'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=1400&q=70&auto=format&fit=crop', color_marca: '#b45309', fuente: 'elegante',
-        acepta_llevar: true, acepta_mesa: true, acepta_domicilio: true, mesas: 12, costo_domicilio: 5000, pedido_minimo: 25000, ingles: true, nota_pedido: '', modo_pedido: 'ticket', pago_momento: 'antes', metodos: ['efectivo', 'datafono', 'nequi'], pago_info: 'Nequi 300 000 0000 a nombre de La Fonda', prefijo: 'A', publicado: true, nivel: 'pro', plan: 'prueba', activo_hasta: new Date(Date.now() + 12 * 864e5).toISOString(), ejemplo: true },
+        acepta_llevar: true, acepta_mesa: true, acepta_domicilio: true, mesas: 12, costo_domicilio: 5000, pedido_minimo: 25000, ingles: true, nota_pedido: '', modo_pedido: 'ticket', pago_momento: 'antes', pago_en_linea: true, metodos: ['efectivo', 'datafono', 'nequi'], pago_info: 'Nequi 300 000 0000 a nombre de La Fonda', prefijo: 'A', publicado: true, nivel: 'pro', plan: 'prueba', activo_hasta: new Date(Date.now() + 12 * 864e5).toISOString(), ejemplo: true },
     };
   };
   const leerD = () => { try { return JSON.parse(localStorage.getItem(KD)) || semilla(); } catch { return semilla(); } };
@@ -94,22 +94,32 @@
       if (!String(cli.nombre || '').trim()) throw new Error('Escribe tu nombre para llamarte cuando esté listo.');
       if (tipo === 'domicilio' && (!String(cli.direccion || '').trim() || !String(cli.telefono || '').trim())) throw new Error('Para domicilio necesitamos dirección y teléfono.');
       const hoyK = new Date().toDateString(), numero = Math.max(0, ...d.pedidos.filter(p => p.numero && new Date(p.creado).toDateString() === hoyK).map(p => p.numero)) + 1;
-      let cuenta_id = null; if (tipo === 'mesa') { let c = d.cuentas.find(x => x.mesa === String(mesa) && x.abierta); if (!c) { c = { id: uid(), mesa: String(mesa), abierta: true, pide_cuenta: false, metodo: '', creado: new Date().toISOString() }; d.cuentas.push(c); } cuenta_id = c.id; }
+      let cuenta_id = null; if (tipo === 'mesa') { let c = d.cuentas.find(x => x.mesa === String(mesa) && x.abierta && !x.pagada); if (!c) { c = { id: uid(), mesa: String(mesa), abierta: true, pide_cuenta: false, pagada: false, metodo: '', creado: new Date().toISOString() }; d.cuentas.push(c); } cuenta_id = c.id; }
       const estado = tipo === 'mesa' ? 'nuevo' : n.pago_momento === 'antes' ? 'por_cobrar' : 'nuevo', codigo = uid().replace(/-/g, '').slice(0, 16);
-      d.pedidos.unshift({ id: uid(), tipo, mesa: mesa || '', total, items: lst, creado: new Date().toISOString(), actualizado: new Date().toISOString(), estado, pagado: false, numero, codigo, metodo: (n.metodos || []).includes(cli.metodo) ? cli.metodo : '', nombre: String(cli.nombre).trim().slice(0, 40), telefono: tipo === 'domicilio' ? cli.telefono : '', direccion: tipo === 'domicilio' ? cli.direccion : '', nota: cli.nota || '', cuenta_id });
+      d.pedidos.unshift({ id: uid(), tipo, mesa: mesa || '', total, items: lst, creado: new Date().toISOString(), actualizado: new Date().toISOString(), estado, pagado: false, numero, codigo, metodo: (n.metodos || []).includes(cli.metodo) || (cli.metodo === 'en_linea' && n.pago_en_linea && nv === 'pro') ? cli.metodo : '', nombre: String(cli.nombre).trim().slice(0, 40), telefono: tipo === 'domicilio' ? cli.telefono : '', direccion: tipo === 'domicilio' ? cli.direccion : '', nota: cli.nota || '', cuenta_id });
       guardarD(d); return { total, items: lst, domicilio: dom, codigo, numero, ticket: (n.prefijo || 'A') + '-' + String(numero).padStart(3, '0'), estado };
     },
     async ticket(codigo) {
       const d = leerD(), n = d.negocio, p = d.pedidos.find(x => x.codigo === codigo); if (!p) return null;
       const tk = x => (n.prefijo || 'A') + '-' + String(x.numero).padStart(3, '0');
-      const r = { negocio: { nombre: n.nombre, slug: n.slug, foto_url: n.foto_url, color_marca: n.color_marca, fuente: n.fuente, whatsapp: n.whatsapp, pago_info: n.pago_info, metodos: n.metodos, pago_momento: n.pago_momento },
+      const r = { negocio: { nombre: n.nombre, slug: n.slug, foto_url: n.foto_url, color_marca: n.color_marca, fuente: n.fuente, whatsapp: n.whatsapp, pago_info: n.pago_info, metodos: n.metodos, pago_momento: n.pago_momento, en_linea: !!n.pago_en_linea && nvD(d) === 'pro' },
         pedido: { ticket: tk(p), estado: p.estado, tipo: p.tipo, mesa: p.mesa, total: p.total, items: p.items, pagado: p.pagado, metodo: p.metodo, nombre: String(p.nombre || '').split(' ')[0], creado: p.creado, actualizado: p.actualizado,
           antes: d.pedidos.filter(q => ['nuevo', 'preparando'].includes(q.estado) && q.creado < p.creado).length } };
       if (p.cuenta_id) { const c = d.cuentas.find(x => x.id === p.cuenta_id), qs = d.pedidos.filter(q => q.cuenta_id === c.id && q.estado !== 'cancelado').sort((a, b) => a.creado < b.creado ? -1 : 1);
-        r.cuenta = { mesa: c.mesa, abierta: c.abierta, pide_cuenta: c.pide_cuenta, metodo: c.metodo, total: qs.reduce((t, q) => t + q.total, 0), pedidos: qs.map(q => ({ ticket: tk(q), estado: q.estado, total: q.total, items: q.items, creado: q.creado })) }; }
+        r.cuenta = { mesa: c.mesa, abierta: c.abierta, pide_cuenta: c.pide_cuenta, pagada: !!c.pagada, metodo: c.metodo, total: qs.reduce((t, q) => t + q.total, 0), pedidos: qs.map(q => ({ ticket: tk(q), estado: q.estado, total: q.total, items: q.items, creado: q.creado })) }; }
       return r;
     },
-    async pedirCuenta(codigo, metodo) { const d = leerD(), p = d.pedidos.find(x => x.codigo === codigo), c = p && d.cuentas.find(x => x.id === p.cuenta_id && x.abierta); if (!c) throw new Error('Este pedido no tiene una cuenta de mesa abierta.'); c.pide_cuenta = true; c.metodo = (d.negocio.metodos || []).includes(metodo) ? metodo : ''; guardarD(d); return true; },
+    async pedirCuenta(codigo, metodo) { const d = leerD(), p = d.pedidos.find(x => x.codigo === codigo), c = p && d.cuentas.find(x => x.id === p.cuenta_id && x.abierta); if (!c) throw new Error('Este pedido no tiene una cuenta de mesa abierta.'); c.pide_cuenta = true; c.metodo = (d.negocio.metodos || []).includes(metodo) || metodo === 'en_linea' ? metodo : ''; guardarD(d); return true; },
+    async pagarEnLinea(codigo, cuenta) {
+      const d = leerD(), p = d.pedidos.find(x => x.codigo === codigo); if (!p) throw new Error('No encontramos este pedido.');
+      if (p.cuenta_id && (cuenta || p.tipo === 'mesa')) { d.pedidos.forEach(q => { if (q.cuenta_id === p.cuenta_id && q.estado !== 'cancelado') { q.pagado = true; q.metodo = 'en_linea'; } }); const c = d.cuentas.find(x => x.id === p.cuenta_id); c.pagada = true; c.pide_cuenta = true; c.metodo = 'en_linea'; }
+      else { p.pagado = true; p.metodo = 'en_linea'; if (p.estado === 'por_cobrar') p.estado = 'nuevo'; }
+      guardarD(d); return { demo: true };
+    },
+    async verificarPago() { return { ok: true }; },
+    async wompiEstado() { const d = leerD(); return d.wompi ? { conectado: true, activo: true, modo: 'pruebas', publica: d.wompi, integridad: '••••demo' } : { conectado: !!d.negocio.pago_en_linea, activo: !!d.negocio.pago_en_linea, modo: 'pruebas', publica: 'pub_test_demo', integridad: '••••demo' }; },
+    async wompiGuardar(pub) { const d = leerD(); if (!/^pub_(test|prod)_/.test(pub || '')) throw new Error('La llave pública debe empezar por pub_prod_ (o pub_test_ para pruebas).'); d.wompi = pub; d.negocio.pago_en_linea = true; guardarD(d); return demo.wompiEstado(); },
+    async wompiQuitar() { const d = leerD(); d.wompi = null; d.negocio.pago_en_linea = false; guardarD(d); return true; },
     async ordenes() { const d = leerD(), lim = Date.now() - 18 * 36e5; return { pedidos: d.pedidos.filter(p => p.estado !== 'whatsapp' && p.numero && new Date(p.creado) > lim).sort((a, b) => a.creado < b.creado ? -1 : 1), cuentas: d.cuentas.filter(c => c.abierta) }; },
     async actualizarOrden(id, cambios) { const d = leerD(), p = d.pedidos.find(x => x.id === id); if (!p) return; if (cambios.estado === 'nuevo' && p.estado === 'por_cobrar') p.pagado = true; Object.assign(p, cambios, { actualizado: new Date().toISOString() }); guardarD(d); },
     async cerrarCuenta(id) { const d = leerD(); d.pedidos.forEach(p => { if (p.cuenta_id === id) { p.pagado = true; if (p.estado !== 'cancelado') p.estado = 'entregado'; } }); const c = d.cuentas.find(x => x.id === id); if (c) c.abierta = false; guardarD(d); },
@@ -244,6 +254,22 @@
     async pedido(slug, tipo, mesa, items, cli) { return api('/rest/v1/rpc/mn_pedido', { method: 'POST', headers: J, body: JSON.stringify({ p_slug: slug, p_tipo: tipo, p_mesa: mesa || '', p_items: items, p_cliente: cli || {} }) }, false); },
     async ticket(codigo) { return api('/rest/v1/rpc/mn_ticket', { method: 'POST', headers: J, body: JSON.stringify({ p_codigo: codigo }) }, false); },
     async pedirCuenta(codigo, metodo) { return api('/rest/v1/rpc/mn_pedir_cuenta', { method: 'POST', headers: J, body: JSON.stringify({ p_codigo: codigo, p_metodo: metodo || '' }) }, false); },
+    async pagarEnLinea(codigo, cuenta) {
+      const r = await fetch(base + '/functions/v1/menu-pago', { method: 'POST', headers: { apikey: C.supabaseKey, Authorization: 'Bearer ' + C.supabaseKey, 'Content-Type': 'application/json' }, body: JSON.stringify({ accion: 'crear', codigo, cuenta: !!cuenta }) });
+      let j = {}; try { j = await r.json(); } catch {}
+      if (!r.ok || !j.signature) throw new Error(j.error || 'No se pudo iniciar el pago. Inténtalo de nuevo.');
+      const vuelta = location.origin + location.pathname.replace(/[^/]*$/, '') + 'ticket.html?t=' + encodeURIComponent(codigo) + (Q.get('n') ? '&n=' + encodeURIComponent(Q.get('n')) : '');
+      const q = [['public-key', j.publicKey], ['currency', j.currency], ['amount-in-cents', String(j.amountInCents)], ['reference', j.reference], ['signature:integrity', j.signature], ['redirect-url', vuelta]];
+      location.href = 'https://checkout.wompi.co/p/?' + q.map(([k, v]) => k + '=' + encodeURIComponent(v)).join('&');
+      return { redirigiendo: true };
+    },
+    async verificarPago(codigo, tx) {
+      const r = await fetch(base + '/functions/v1/menu-pago', { method: 'POST', headers: { apikey: C.supabaseKey, Authorization: 'Bearer ' + C.supabaseKey, 'Content-Type': 'application/json' }, body: JSON.stringify({ accion: 'verificar', codigo, tx }) });
+      try { return await r.json(); } catch { return {}; }
+    },
+    async wompiEstado() { return api('/rest/v1/rpc/mn_wompi_estado', { method: 'POST', headers: J, body: '{}' }); },
+    async wompiGuardar(pub, integ) { const r = await api('/rest/v1/rpc/mn_wompi_guardar', { method: 'POST', headers: J, body: JSON.stringify({ p_publica: pub, p_integridad: integ || '' }) }); miN = null; return r; },
+    async wompiQuitar() { await api('/rest/v1/rpc/mn_wompi_quitar', { method: 'POST', headers: J, body: '{}' }); miN = null; return true; },
     async ordenes() {
       const n = await sb.miNegocio(); if (!n) return { pedidos: [], cuentas: [] };
       const desde = new Date(Date.now() - 18 * 36e5).toISOString();
