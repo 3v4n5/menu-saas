@@ -303,7 +303,11 @@
     async miNegocio(fresco) {
       if (miN && !fresco) return miN;
       const u = ses?.user?.id; if (!u) throw new Error('Sin sesión');
-      miN = (await api('/rest/v1/mn_negocios?select=*&user_id=eq.' + u + '&limit=1'))[0] || null; return miN;
+      miN = (await api('/rest/v1/mn_negocios?select=*&user_id=eq.' + u + '&limit=1'))[0] || null;
+      /* Cuenta confirmada por correo: crea el negocio con el nombre que puso al registrarse */
+      const md = ses.user?.user_metadata || {};
+      if (!miN && md.negocio && !sb._creando) { sb._creando = true; try { await sb.guardarNegocio({ nombre: md.negocio }); } catch {} finally { sb._creando = false; } }
+      return miN;
     },
     async guardarNegocio(n) {
       const actual = await sb.miNegocio().catch(() => null);
