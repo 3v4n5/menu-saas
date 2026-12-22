@@ -376,7 +376,11 @@ const lock = (t, d, nom) => '<div class="lock"><b>' + t + '</b>' + d + ' Disponi
 const menuUrl = (extra) => N ? new URL(DEMO ? 'index.html?demo=1' + (extra ? '&' + extra : '') : 'index.html?n=' + N.slug + (extra ? '&' + extra : ''), location.href).href : '';
 
 /* ───── acceso ───── */
-let modoRegistro = false;
+let modoRegistro = new URLSearchParams(location.search).get('registro') === '1';
+/* Llegada desde devans.online: abre «Crear cuenta» con los datos que trae el enlace */
+(() => { const q = new URLSearchParams(location.search); if (q.get('registro') !== '1') return;
+  const pon = (id, v) => { const e = document.getElementById(id); if (e && v) e.value = v.slice(0, 80); };
+  pon('lPersona', q.get('nombre')); pon('lNom', q.get('negocio')); pon('lMail', q.get('email')); })();
 const puedeRegistrar = () => !DEMO && window.CFG.permitirRegistro;
 const pintarLogin = () => {
   $('login').hidden = false; $('app').hidden = true;
