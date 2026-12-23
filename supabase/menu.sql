@@ -395,7 +395,7 @@ begin
     continue when filas = 0;
 
     panel := case r.p when 'agenda' then 'https://3v4n5.github.io/agenda-saas/panel.html' when 'menu' then 'https://3v4n5.github.io/menu-saas/panel.html' else 'https://3v4n5.github.io/catalogo-saas/panel.html' end;
-    enlace := 'https://wa.me/' || coalesce(nullif(wa, ''), '573127921501') || '?text=' ||
+    enlace := 'https://wa.me/' || coalesce(nullif(wa, ''), '573236803369') || '?text=' ||
               replace('Hola, tengo una duda con mi ' || r.prod || ' (' || coalesce(r.nombre, '') || ')', ' ', '%20');
     if t = 'd7' then
       asunto := 'Tu ' || r.prod || ' vence en 7 días';
