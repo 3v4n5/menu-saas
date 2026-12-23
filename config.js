@@ -11,5 +11,5 @@ window.CFG = {
   slug: 'demo',             // negocio que muestra index.html (también se puede abrir con ?n=otro-slug)
   permitirRegistro: true,   // el panel muestra «Crear cuenta»: prueba gratis de 30 días
   marca: 'Menú',            // nombre del producto en el panel
-  contactoWa: '573127921501',
+  contactoWa: '573236803369',
 };
